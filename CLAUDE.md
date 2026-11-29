@@ -221,7 +221,7 @@ Renovate (`renovate.json`, run by `.github/workflows/renovate.yaml` at 01:30 UTC
 
 ## Infrastructure
 
-- **Proxmox**: single node `pve_node3` at `192.168.100.23`
+- **Proxmox**: single node `pve_node3` at `192.168.100.23`. Weekly vzdump job (Sun 01:00, storage `truenas-backup-vms`, keep 2) configured in the Proxmox UI (Datacenter > Backup), not in code: snapshot mode, Talos VMs excluded (rebuilt by Terraform, data in the restic jobs). Do not switch it back to stop mode: it shuts every node down without a drain
 - **Talos**: control plane `talos-121`, workers `talos-131`, `talos-132`, GPU worker `talos-133` (`192.168.100.133`, RTX 3060 `0000:0c:00.0` passed through; the GTX 970 at `0000:0b:00.0` is unused)
 - **Reverse proxy**: Traefik container on `ops` (`192.168.100.78`) — label discovery for Docker services, TLS passthrough (SNI) to the Talos Gateway at `192.168.100.202:443`
 - **TrueNAS backup**: `truenas-backup.enricoruggieri.com` (TrueNAS SCALE 25.10, `make truenas_config`) — use for NFS backup mounts or rclone targets (restic repos for nextcloud, karakeep, arr-postgres, immich, the `*-pvc-backup` jobs on `k8s-pvc`; Proxmox vzdump on `pve-vms-backup`)
