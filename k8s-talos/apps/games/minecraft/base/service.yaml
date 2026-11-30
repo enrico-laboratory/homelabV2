@@ -1,0 +1,16 @@
+# Minecraft is raw TCP, not HTTP: a Cilium L2 LoadBalancer IP per world (not the Gateway/Traefik).
+# The IP is set per world with the lbipam.cilium.io/ips annotation; LAN only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: minecraft
+  annotations:
+    lbipam.cilium.io/ips: PATCHED
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector:
+    app: minecraft
+  ports:
+  - {name: play, port: 25565, targetPort: 25565, protocol: TCP}
+  - {name: creative, port: 25566, targetPort: 25566, protocol: TCP}

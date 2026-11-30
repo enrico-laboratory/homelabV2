@@ -1,0 +1,132 @@
+# One Minecraft world = one pod with two servers on the same PVC:
+#   play     (survival)  /data/play/world      port 25565
+#   creative (creative)  /data/creative/world  port 25566
+# The containers share the pod network, so ports (game and RCON) differ.
+# Init containers:
+#   seed: first start only (no level.dat yet), copies the world from the NAS (tank-fast/minecraft-worlds/<world>).
+#   sync: when play/.sync-requested exists (scripts/minecraft-sync.sh), replaces creative's world with a copy
+#         of play's. One way only: creative is never copied back. Both servers are stopped at this point.
+# Per-world values (NFS seed path, VERSION, LB IP) are patched in ../<world>/kustomization.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minecraft
+  labels:
+    app: minecraft
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # RWO volume, and the sync needs both servers stopped
+  selector:
+    matchLabels:
+      app: minecraft
+  template:
+    metadata:
+      labels:
+        app: minecraft
+    spec:
+      terminationGracePeriodSeconds: 60 # let both servers save the world on SIGTERM
+      initContainers:
+      - name: seed
+        image: alpine:3.22
+        command:
+        - /bin/sh
+        - -ec
+        - |
+          for s in play creative; do
+            if [ -f /data/$s/world/level.dat ]; then echo "$s: world present"; continue; fi
+            echo "$s: seeding from the NAS"
+            mkdir -p /data/$s
+            rm -rf /data/$s/world
+            cp -a /seed/world /data/$s/world
+            rm -f /data/$s/world/session.lock
+            chown -R 1000:1000 /data/$s
+          done
+        volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: seed, mountPath: /seed, readOnly: true}
+      - name: sync
+        image: alpine:3.22
+        command:
+        - /bin/sh
+        - -ec
+        - |
+          if [ ! -f /data/play/.sync-requested ]; then echo "no sync requested"; exit 0; fi
+          echo "sync: play -> creative"
+          rm -rf /data/creative/world.new
+          cp -a /data/play/world /data/creative/world.new
+          rm -f /data/creative/world.new/session.lock
+          rm -rf /data/creative/world
+          mv /data/creative/world.new /data/creative/world
+          chown -R 1000:1000 /data/creative/world
+          rm -f /data/play/.sync-requested
+          echo "sync done: $(du -sh /data/creative/world | cut -f1)"
+        volumeMounts:
+        - {name: data, mountPath: /data}
+      containers:
+      - name: play
+        image: itzg/minecraft-server:2026.11.1-java21
+        env:
+        - {name: EULA, value: "TRUE"}
+        - {name: TYPE, value: VANILLA}
+        - {name: VERSION, value: "PATCHED"} # per world
+        - {name: MEMORY, value: 2G}
+        - {name: MODE, value: survival}
+        - {name: SERVER_PORT, value: "25565"}
+        - {name: RCON_PORT, value: "25575"}
+        - {name: ONLINE_MODE, value: "true"}
+        - {name: SPAWN_PROTECTION, value: "0"}
+        - {name: VIEW_DISTANCE, value: "12"}
+        - {name: TZ, value: Europe/Amsterdam}
+        ports:
+        - {name: play, containerPort: 25565, protocol: TCP}
+        readinessProbe:
+          exec: {command: [mc-health]}
+          periodSeconds: 10
+        startupProbe:
+          exec: {command: [mc-health]}
+          periodSeconds: 10
+          failureThreshold: 60 # first start downloads the server jar and upgrades the world
+        resources:
+          requests: {memory: 2560Mi, cpu: 250m}
+          limits: {memory: 3Gi}
+        volumeMounts:
+        - {name: data, mountPath: /data, subPath: play}
+      - name: creative
+        image: itzg/minecraft-server:2026.11.1-java21
+        env:
+        - {name: EULA, value: "TRUE"}
+        - {name: TYPE, value: VANILLA}
+        - {name: VERSION, value: "PATCHED"} # per world
+        - {name: MEMORY, value: 2G}
+        - {name: MODE, value: creative}
+        - {name: FORCE_GAMEMODE, value: "true"} # players are switched to creative on join
+        - {name: SERVER_PORT, value: "25566"}
+        - {name: RCON_PORT, value: "25576"}
+        - {name: ONLINE_MODE, value: "true"}
+        - {name: SPAWN_PROTECTION, value: "0"}
+        - {name: VIEW_DISTANCE, value: "12"}
+        - {name: TZ, value: Europe/Amsterdam}
+        ports:
+        - {name: creative, containerPort: 25566, protocol: TCP}
+        readinessProbe:
+          exec: {command: [mc-health]}
+          periodSeconds: 10
+        startupProbe:
+          exec: {command: [mc-health]}
+          periodSeconds: 10
+          failureThreshold: 60
+        resources:
+          requests: {memory: 2560Mi, cpu: 250m}
+          limits: {memory: 3Gi}
+        volumeMounts:
+        - {name: data, mountPath: /data, subPath: creative}
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: minecraft
+      - name: seed
+        nfs:
+          server: nas.enricoruggieri.com
+          path: /tank-fast/minecraft-worlds/PATCHED # per world
+          readOnly: true

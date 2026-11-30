@@ -1,0 +1,9 @@
+# Minecraft worlds, one folder each on top of ./base. To add a world: copy a world folder, change the
+# name, VERSION and LB IP, put its seed in the NAS dataset tank-fast/minecraft-worlds/<world>/world,
+# list it here, add mc-<world> in dns/ and a backup CronJob in ../pvc-backup.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: games
+resources:
+- world1
+- world2

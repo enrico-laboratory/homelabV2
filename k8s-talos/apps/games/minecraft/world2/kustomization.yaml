@@ -1,0 +1,37 @@
+# Minecraft world "world2" (Java 1.20.4): play mc-world2.enricoruggieri.com:25565, creative :25566 (192.168.100.204).
+# Seed: NAS tank-fast/minecraft-worlds/world2/world. Sync play -> creative: scripts/minecraft-sync.sh world2
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../base
+nameSuffix: -world2
+labels:
+- pairs:
+    world: world2
+  includeSelectors: true # keeps each world's Service on its own pod
+patches:
+- target: {kind: Deployment, name: minecraft}
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/volumes/1/nfs/path
+      value: /tank-fast/minecraft-worlds/world2
+- target: {kind: Service, name: minecraft}
+  patch: |-
+    - op: replace
+      path: /metadata/annotations/lbipam.cilium.io~1ips
+      value: 192.168.100.204
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: minecraft
+    spec:
+      template:
+        spec:
+          containers:
+          - name: play
+            env:
+            - {name: VERSION, value: "1.20.4"}
+          - name: creative
+            env:
+            - {name: VERSION, value: "1.20.4"}

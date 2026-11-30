@@ -64,10 +64,18 @@
           enabled: false
       - name: "media/videos"
         pool: "tank-data"
+      # zvol (NTFS, MultiMC instances of the old Windows iSCSI disk); the nas_zfs role only checks it exists.
       - name: "minecraft"
         pool: "tank-fast"
         nfs:
           enabled: false
+      # Seed copies of the worlds run on Talos (<world>/world, copied out of the zvol above); the
+      # minecraft-<world> pods copy them to their PVC on first start. no_root_squash: read by root init containers.
+      - name: "minecraft-worlds"
+        pool: "tank-fast"
+        nfs:
+          enabled: true
+          options: "sync,wdelay,nohide,no_subtree_check,mountpoint,rw=@192.168.100.0/24,insecure,no_root_squash"
       - name: "ollama-models"
         pool: "tank-fast"
         nfs:

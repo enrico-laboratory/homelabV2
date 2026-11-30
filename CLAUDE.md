@@ -67,7 +67,11 @@ k8s-talos/
 └── apps/<group>/<app>/      # One folder per app, each with its own kustomization.yaml
 ```
 
-Each group owns its `namespace.yaml` and lists its apps in `apps/<group>/kustomization.yaml`; each app `kustomization.yaml` sets `namespace:`. Helm apps use a `HelmRepository` + `HelmRelease` pair (see `k8s-talos/apps/cloud/nextcloud/helmrelease.yaml`). Services are ClusterIP; nothing uses `type: LoadBalancer` except the Gateway and Prometheus.
+Each group owns its `namespace.yaml` and lists its apps in `apps/<group>/kustomization.yaml`; each app `kustomization.yaml` sets `namespace:`. Helm apps use a `HelmRepository` + `HelmRelease` pair (see `k8s-talos/apps/cloud/nextcloud/helmrelease.yaml`). Services are ClusterIP; nothing uses `type: LoadBalancer` except the Gateway (`.202`), Prometheus (`.200`) and the Minecraft worlds (raw TCP: world1 `.203`, world2 `.204`).
+
+### Minecraft (apps/games/minecraft)
+
+One folder per world (`world1`, `world2`; neutral names on purpose: the repo and the Cloudflare records `mc-<world>` are public) on top of `base/`. Each world is one pod, two `itzg/minecraft-server` containers on one PVC (`play/` survival on 25565, `creative/` on 25566, different RCON ports because the pod shares one network). Init containers: `seed` copies `nas:/tank-fast/minecraft-worlds/<world>/world` on first start only; `sync` replaces `creative/world` with `play/world` when `play/.sync-requested` exists, written by `scripts/minecraft-sync.sh <world>` (then rollout restart). The sync is one-way by design, never copy creative back. The original single-player worlds live in the zvol `tank-fast/minecraft` (NTFS, 4K sectors, MultiMC instances; read it through a `zfs clone` + `losetup -r -b 4096 -P`, never mount the zvol itself). To add a world: copy its folder into the NAS dataset, copy a world folder here (name, `VERSION`, LB IP), add a backup CronJob in `apps/games/pvc-backup/` and `mc-<world>` in `dns/`.
 
 ### HTTPRoute pattern
 

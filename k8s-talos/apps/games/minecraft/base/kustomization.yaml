@@ -1,0 +1,8 @@
+# Base for one Minecraft world (play + creative servers). Each world is a folder next to this one
+# (../world1, ../world2) that adds a name suffix, a world label and the per-world values.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- pvc.yaml
+- deployment.yaml
+- service.yaml
