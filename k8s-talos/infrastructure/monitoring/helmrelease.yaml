@@ -90,6 +90,11 @@ spec:
           cluster: talos
         retention: 15d
         retentionSize: 18GB
+        # Without requests the pod was BestEffort, the first victim of the Talos OOM controller on a full
+        # node (killed ~8 times on 2026-12-01). Peak working set over 3 days: ~1.15Gi.
+        resources:
+          requests: {memory: 1280Mi, cpu: 100m}
+          limits: {memory: 2Gi}
         # pick up ServiceMonitors/PodMonitors/rules from every namespace, not only this release's
         serviceMonitorSelectorNilUsesHelmValues: false
         podMonitorSelectorNilUsesHelmValues: false

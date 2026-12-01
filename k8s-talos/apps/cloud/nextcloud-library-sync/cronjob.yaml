@@ -9,7 +9,9 @@ metadata:
   name: nextcloud-library-sync
   namespace: cloud
 spec:
-  schedule: "0 2 * * *"
+  # 01:00 UTC = 02:00 CET: before the Sunday host updates (03:00 CET on ops), which reboot the NAS and
+  # drop its NFS exports until nas_config is re-applied (the 02:00 UTC run hung 6h on 2026-11-29).
+  schedule: "0 1 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
