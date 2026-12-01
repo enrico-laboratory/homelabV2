@@ -17,7 +17,8 @@ spec:
           image: restic/restic:0.18.0
           command: ["/bin/sh", "-c"]
           args:
-            - restic restore "${SNAPSHOT}" --target /restore --include /dump/custos.dump
+            # --no-lock: the repository is mounted read-only
+            - restic restore "${SNAPSHOT}" --no-lock --target /restore --include /dump/custos.dump
           env:
             - { name: SNAPSHOT, value: latest }
             - { name: RESTIC_REPOSITORY, value: /repo }
