@@ -5,6 +5,11 @@ metadata:
   namespace: cloudflare
 spec:
   replicas: 2 # tunnel origin (Cloudflare dashboard): http://nextcloud.cloud.svc.cluster.local:8080
+  # One replica per node (anti-affinity below). With 2 replicas on 2 schedulable workers there is no room
+  # for a surge pod, so roll one at a time: the other replica keeps the tunnel up.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
   selector:
     matchLabels:
       app: cloudflared
@@ -13,6 +18,13 @@ spec:
       labels:
         app: cloudflared
     spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app: cloudflared
       containers:
       - name: cloudflared
         image: cloudflare/cloudflared:2026.10.7
