@@ -24,6 +24,19 @@ spec:
         app: minecraft
     spec:
       terminationGracePeriodSeconds: 60 # let the server save the world on SIGTERM
+      # Spread the worlds' play servers over the workers: each world's creative server must run on its
+      # play server's node (RWO PVC), so two play servers on one node leave no room for creative.
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                # matchExpressions, not matchLabels: kustomize adds the world label to matchLabels,
+                # which would limit the rule to the world's own pod.
+                matchExpressions:
+                - {key: app, operator: In, values: [minecraft]}
       initContainers:
       - name: seed
         image: alpine:3.22
