@@ -1,6 +1,7 @@
 # Keeps the Google calendar "Music projects" in line with custos (custos-calendar, D169):
 # every event from 12 months back that is not cancelled. It writes only its own entries.
-# Suspended until the old calendar-sync entries are removed (custos README, cutover).
+# The old calendar-sync entries were removed on 2026-12-01 (custos-calendar
+# --remove-old-sync); since then this CronJob owns the calendar.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -8,7 +9,7 @@ metadata:
   namespace: custos
 spec:
   schedule: "*/15 * * * *"
-  suspend: true
+  suspend: false
   concurrencyPolicy: Forbid # two runs at once would both insert the same new entries
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
