@@ -47,9 +47,10 @@ truenas_datasets:
   - arr-postgres
   - immich
   - k8s-pvc
+  - custos
 
 truenas_nfs_protocols: [NFSV3, NFSV4]
-# consumers: pve_node3 (vzdump), k8s restic CronJobs (nextcloud, karakeep, arr-postgres, immich, *-pvc-backup)
+# consumers: pve_node3 (vzdump), k8s restic CronJobs (nextcloud, karakeep, arr-postgres, immich, custos, *-pvc-backup)
 truenas_nfs_exports:
   - { dataset: pve-vms-backup, maproot_group: wheel }
   - { dataset: nextcloud }
@@ -57,6 +58,7 @@ truenas_nfs_exports:
   - { dataset: arr-postgres }
   - { dataset: immich }
   - { dataset: k8s-pvc }
+  - { dataset: custos }
 
 # Schedules are Europe/Amsterdam. Avoid: restic CronJobs 03:05-05:30, vzdump Sun 01:00, host updates Sun 03:00.
 truenas_scrub: { threshold: 35, schedule: { minute: "0", hour: "10", dom: "*", month: "*", dow: "5" } }   # Fri 10:00

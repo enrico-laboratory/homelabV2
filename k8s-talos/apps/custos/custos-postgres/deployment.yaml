@@ -1,0 +1,50 @@
+# custos's own Postgres (single instance), the same major version as development.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: custos-postgres
+  labels:
+    app: custos-postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # RWO volume
+  selector:
+    matchLabels:
+      app: custos-postgres
+  template:
+    metadata:
+      labels:
+        app: custos-postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:18.7-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: custos
+        - name: POSTGRES_DB
+          value: custos
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef: {name: custos-postgres-credentials, key: password}
+        volumeMounts:
+        # Postgres 18 keeps its data in /var/lib/postgresql/18/docker below this
+        - mountPath: /var/lib/postgresql
+          name: data
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "custos", "-d", "custos"]
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: 128Mi
+            cpu: 50m
+          limits:
+            memory: 512Mi
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: custos-postgres-data

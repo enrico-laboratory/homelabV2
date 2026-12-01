@@ -1,0 +1,24 @@
+# custos: music projects manager (repo enrico-laboratory/custos), home network only.
+# After infrastructure-config: the HTTPRoute attaches to gateway/main; after
+# infrastructure: the retained StorageClass.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-custos
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  path: ./k8s-talos/apps/custos
+  prune: true
+  wait: false
+  dependsOn:
+    - name: infrastructure
+    - name: infrastructure-config
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

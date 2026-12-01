@@ -1,0 +1,53 @@
+# Keeps the Google calendar "Music projects" in line with custos (custos-calendar, D169):
+# every event from 12 months back that is not cancelled. It writes only its own entries.
+# Suspended until the old calendar-sync entries are removed (custos README, cutover).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: custos-calendar
+  namespace: custos
+spec:
+  schedule: "*/15 * * * *"
+  suspend: true
+  concurrencyPolicy: Forbid # two runs at once would both insert the same new entries
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: ghcr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+          containers:
+            - name: calendar
+              image: ghcr.io/enrico-laboratory/custos:v0.7.0
+              command: ["/custos-calendar", "--allow-music-projects"]
+              env:
+                - { name: CUSTOS_API, value: "http://custos.custos.svc.cluster.local:8080" }
+                - { name: CUSTOS_URL, value: "https://custos.enricoruggieri.com" }
+                - { name: GOOGLE_CREDENTIALS, value: /key/calendar-key.json }
+                - name: GOOGLE_CALENDAR_ID
+                  valueFrom:
+                    secretKeyRef: {name: custos-calendar, key: calendar-id}
+              volumeMounts:
+                - { name: key, mountPath: /key, readOnly: true }
+              resources:
+                requests: { memory: 32Mi, cpu: 10m }
+                limits: { memory: 128Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: key
+              secret:
+                secretName: custos-calendar
+                items:
+                  - { key: calendar-key.json, path: calendar-key.json }

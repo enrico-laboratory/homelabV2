@@ -1,0 +1,51 @@
+# The custos app: API and frontend in one image; migrations run at start (one replica).
+# Release: bump the tag (see the custos README, "Production").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: custos
+  labels:
+    app: custos
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # migrations at start: never two versions at once
+  selector:
+    matchLabels:
+      app: custos
+  template:
+    metadata:
+      labels:
+        app: custos
+    spec:
+      imagePullSecrets:
+      - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+      - name: custos
+        image: ghcr.io/enrico-laboratory/custos:v0.7.0
+        ports:
+        - containerPort: 8080
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef: {name: custos-database, key: url}
+        livenessProbe:
+          httpGet: {path: /healthz, port: 8080}
+          periodSeconds: 20
+        readinessProbe:
+          httpGet: {path: /readyz, port: 8080}
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: 64Mi
+            cpu: 20m
+          limits:
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]

@@ -1,0 +1,14 @@
+# custos's data: on the retained class and never pruned by Flux.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: custos-postgres-data
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: proxmox-zfs-nvme-retain

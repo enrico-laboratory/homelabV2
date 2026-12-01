@@ -1,0 +1,52 @@
+# Restore of a custos backup into custos-postgres. NOT part of the kustomization: applied
+# by hand during a restore only, with the custos Deployment at 0 replicas (README.md).
+# Set SNAPSHOT to a restic snapshot id, or leave "latest".
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: custos-restore
+  namespace: custos
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: fetch
+          image: restic/restic:0.18.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - restic restore "${SNAPSHOT}" --target /restore --include /dump/custos.dump
+          env:
+            - { name: SNAPSHOT, value: latest }
+            - { name: RESTIC_REPOSITORY, value: /repo }
+            - { name: RESTIC_CACHE_DIR, value: /cache }
+            - name: RESTIC_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: custos-backup-secrets, key: restic_password}
+          volumeMounts:
+            - { name: restore, mountPath: /restore }
+            - { name: cache, mountPath: /cache }
+            - { name: repo, mountPath: /repo, readOnly: true }
+      containers:
+        - name: restore
+          image: postgres:18.7-alpine
+          command: ["/bin/sh", "-c"]
+          args:
+            - pg_restore -h custos-postgres -U custos -d custos --clean --if-exists --no-owner /restore/dump/custos.dump
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: {name: custos-backup-secrets, key: postgres_password}
+          volumeMounts:
+            - { name: restore, mountPath: /restore }
+      volumes:
+        - name: repo
+          nfs:
+            server: truenas-backup.enricoruggieri.com
+            path: /mnt/backup-pool-2/custos
+        - name: restore
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}

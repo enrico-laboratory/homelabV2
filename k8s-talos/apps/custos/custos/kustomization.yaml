@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: custos
+resources:
+- deployment.yaml
+- service.yaml
+- httproute.yaml
+- sops_secret.yaml
+- sops_pull_secret.yaml

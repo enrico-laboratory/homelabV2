@@ -1,0 +1,89 @@
+# Nightly dump of custos's Postgres to TrueNAS (restic over NFS), modelled on
+# arr-postgres-backup.
+#   1. dump   : pg_dump -Fc of the custos database
+#   2. restic : backup of the dump, then retention; snapshots tagged "keep" (taken before
+#               a release that changes the schema) are never forgotten
+#   3. check  : fails the job if any step failed (steps 1 and 2 never abort the pod)
+# Before a schema change: kubectl -n custos create job --from=cronjob/custos-backup <name>,
+# then tag its snapshot "keep" (README.md).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: custos-backup
+  namespace: custos
+spec:
+  schedule: "50 2 * * *"
+  timeZone: Europe/Amsterdam
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          initContainers:
+            - name: dump
+              image: postgres:18.7-alpine
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  pg_dump -h custos-postgres -U custos -d custos -Fc -f /dump/custos.dump || touch /status/failed
+                  [ -s /dump/custos.dump ] || touch /status/failed
+                  exit 0
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: custos-backup-secrets
+                      key: postgres_password
+              volumeMounts:
+                - { name: dump, mountPath: /dump }
+                - { name: status, mountPath: /status }
+            - name: restic
+              image: restic/restic:0.18.0
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  [ -e /status/failed ] && exit 0
+                  restic unlock || true
+                  restic cat config >/dev/null 2>&1 || restic init || { touch /status/failed; exit 0; }
+                  restic backup /dump --host custos || { touch /status/failed; exit 0; }
+                  restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --keep-tag keep --prune \
+                    || touch /status/failed
+                  exit 0
+              env:
+                - { name: RESTIC_REPOSITORY, value: /repo }
+                - { name: RESTIC_CACHE_DIR, value: /cache }
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: custos-backup-secrets
+                      key: restic_password
+              volumeMounts:
+                - { name: dump, mountPath: /dump }
+                - { name: status, mountPath: /status }
+                - { name: cache, mountPath: /cache }
+                - { name: repo, mountPath: /repo }
+          containers:
+            - name: check
+              image: alpine:3.22
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  if [ -e /status/failed ]; then echo "backup step failed, see init container logs"; exit 1; fi
+              volumeMounts:
+                - { name: status, mountPath: /status }
+          volumes:
+            - name: repo
+              nfs:
+                server: truenas-backup.enricoruggieri.com
+                path: /mnt/backup-pool-2/custos
+            - name: dump
+              emptyDir: {}
+            - name: status
+              emptyDir: {}
+            - name: cache
+              emptyDir: {}

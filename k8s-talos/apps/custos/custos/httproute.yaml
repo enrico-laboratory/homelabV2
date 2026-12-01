@@ -1,0 +1,17 @@
+# Home network only: through Traefik on ops; not in the Cloudflare tunnel.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: custos
+  namespace: custos
+spec:
+  parentRefs:
+  - name: main
+    namespace: gateway
+    sectionName: https
+  hostnames:
+  - custos.enricoruggieri.com
+  rules:
+  - backendRefs:
+    - name: custos
+      port: 8080

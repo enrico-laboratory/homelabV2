@@ -85,6 +85,7 @@
         talos_hostnames:
           - calibreweb.enricoruggieri.com
           - comfyui.enricoruggieri.com
+          - custos.enricoruggieri.com
           - headlamp.enricoruggieri.com
           - hubble.enricoruggieri.com
           - jackett.enricoruggieri.com

@@ -1,0 +1,7 @@
+# Never pruned: removing this manifest must not delete the database.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: custos
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

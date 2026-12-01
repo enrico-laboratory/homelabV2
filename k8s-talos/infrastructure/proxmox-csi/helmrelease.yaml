@@ -57,3 +57,12 @@ spec:
         backup: false
         mountOptions:
           - discard
+      # like proxmox-zfs-nvme, but the volume outlives its claim (custos's database)
+      - name: proxmox-zfs-nvme-retain
+        storage: kubedata
+        reclaimPolicy: Retain
+        fstype: ext4
+        ssd: true
+        backup: false
+        mountOptions:
+          - discard

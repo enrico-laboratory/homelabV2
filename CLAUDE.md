@@ -67,7 +67,7 @@ k8s-talos/
 └── apps/<group>/<app>/      # One folder per app, each with its own kustomization.yaml
 ```
 
-Each group owns its `namespace.yaml` and lists its apps in `apps/<group>/kustomization.yaml`; each app `kustomization.yaml` sets `namespace:`. Helm apps use a `HelmRepository` + `HelmRelease` pair (see `k8s-talos/apps/cloud/nextcloud/helmrelease.yaml`). Services are ClusterIP; nothing uses `type: LoadBalancer` except the Gateway (`.202`), Prometheus (`.200`) and the Minecraft worlds (raw TCP: world1 `.203`, world2 `.204`).
+Each group owns its `namespace.yaml` and lists its apps in `apps/<group>/kustomization.yaml`; each app `kustomization.yaml` sets `namespace:`. `apps/custos/` (custos, the music projects app; its release and restore steps are in the custos repo's README) keeps its data safe on purpose: the `custos` namespace and the Postgres PVC carry `kustomize.toolkit.fluxcd.io/prune: disabled` and the PVC uses the `proxmox-zfs-nvme-retain` class; bump its image tag in `apps/custos/custos/deployment.yaml` and `custos-calendar/cronjob.yaml` together. Helm apps use a `HelmRepository` + `HelmRelease` pair (see `k8s-talos/apps/cloud/nextcloud/helmrelease.yaml`). Services are ClusterIP; nothing uses `type: LoadBalancer` except the Gateway (`.202`), Prometheus (`.200`) and the Minecraft worlds (raw TCP: world1 `.203`, world2 `.204`).
 
 ### Minecraft (apps/games/minecraft)
 
