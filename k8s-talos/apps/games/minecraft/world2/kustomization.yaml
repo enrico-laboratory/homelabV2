@@ -1,4 +1,6 @@
-# Minecraft world "world2" (Java 1.20.4): play mc-world2.enricoruggieri.com:25565, creative :25566 (192.168.100.204).
+# Minecraft world "world2" (Java 1.20.4), LB IP 192.168.100.204:
+#   play     mc-world2.enricoruggieri.com:25565  always on
+#   creative mc-world2.enricoruggieri.com:25566  on demand: scripts/minecraft-creative.sh world2 on|off
 # Seed: NAS tank-fast/minecraft-worlds/world2/world. Sync play -> creative: scripts/minecraft-sync.sh world2
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -8,18 +10,21 @@ nameSuffix: -world2
 labels:
 - pairs:
     world: world2
-  includeSelectors: true # keeps each world's Service on its own pod
+  includeSelectors: true # keeps each world's Services on its own pods
 patches:
 - target: {kind: Deployment, name: minecraft}
   patch: |-
     - op: replace
       path: /spec/template/spec/volumes/1/nfs/path
       value: /tank-fast/minecraft-worlds/world2
-- target: {kind: Service, name: minecraft}
+- target: {kind: Service}
   patch: |-
     - op: replace
       path: /metadata/annotations/lbipam.cilium.io~1ips
       value: 192.168.100.204
+    - op: replace
+      path: /metadata/annotations/lbipam.cilium.io~1sharing-key
+      value: minecraft-world2
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment
@@ -32,6 +37,15 @@ patches:
           - name: play
             env:
             - {name: VERSION, value: "1.20.4"}
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: minecraft-creative
+    spec:
+      template:
+        spec:
+          containers:
           - name: creative
             env:
             - {name: VERSION, value: "1.20.4"}

@@ -1,4 +1,5 @@
-# Nightly backup of Minecraft world1 (play and creative worlds plus server config). The servers keep running:
+# Nightly backup of Minecraft world1: the play (survival) world plus its server config. The creative copy is
+# not backed up (on demand, rebuilt from play with scripts/minecraft-sync.sh). The server keeps running:
 # the world is copied live, between autosaves; restic keeps older snapshots if one turns out torn.
 apiVersion: batch/v1
 kind: CronJob
@@ -34,6 +35,7 @@ spec:
                 - { name: APP, value: minecraft-world1 }
                 - name: EXCLUDES
                   value: |
+                    /data/creative
                     /data/*/libraries
                     /data/*/versions
                     /data/*/logs
