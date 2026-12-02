@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
       - name: sonarr
-        image: ghcr.io/linuxserver/sonarr:4.0.16
+        image: ghcr.io/linuxserver/sonarr:4.0.20
         env:
         - name: PUID
           value: '1000'
