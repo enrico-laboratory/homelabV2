@@ -25,7 +25,7 @@ spec:
         runAsUser: 65532
       containers:
       - name: custos
-        image: ghcr.io/enrico-laboratory/custos:v0.7.0
+        image: ghcr.io/enrico-laboratory/custos:v0.8.0
         ports:
         - containerPort: 8080
         env:
