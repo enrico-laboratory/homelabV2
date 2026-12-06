@@ -127,7 +127,7 @@ worlds() {
   local active name version saved mark
   active="$(active_world)"
   # shellcheck disable=SC2016 # expanded on the NAS
-  ssh "$nas" 'cd '"$nas_dir"' && for d in */; do d=${d%/}
+  ssh -n "$nas" 'cd '"$nas_dir"' && for d in */; do d=${d%/}
       v=$(cat "$d/VERSION" 2>/dev/null || echo "?")
       t=$(stat -c %y "$d/world/level.dat" 2>/dev/null | cut -d. -f1); t=${t:-"(no world yet)"}
       printf "%s|%s|%s\n" "$d" "$v" "$t"; done' \
@@ -137,7 +137,7 @@ worlds() {
       done
 }
 
-nas_has() { ssh "$nas" test -d "$nas_dir/$1"; }
+nas_has() { ssh -n "$nas" test -d "$nas_dir/$1"; }
 
 set_active() { # <world> <version> <commit message>
   local world="$1" version="$2" message="$3"
@@ -170,7 +170,7 @@ switch_world() {
   [[ "$world" == "$(active_world)" ]] && die "$world is already the active world"
   nas_has "$world" || die "no folder $nas_dir/$world on the NAS ('$0 new $world' for a new world)"
   if [[ -z "$version" ]]; then
-    version="$(ssh "$nas" cat "$nas_dir/$world/VERSION" 2>/dev/null || true)"
+    version="$(ssh -n "$nas" cat "$nas_dir/$world/VERSION" 2>/dev/null || true)"
     read -r -p "Minecraft version [${version:-none}]: " v
     version="${v:-$version}"
   fi
