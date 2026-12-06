@@ -109,7 +109,18 @@ sync_creative() {
 
 backup_now() {
   play_ready || die "the play server is off (its world was saved when it stopped)"
-  k exec "deploy/$play" -c backup -- /bin/bash /scripts/world-sync.sh now
+  local since out i
+  since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  # Run detached in the sidecar, output to its log: a long silent `kubectl exec` stream gets reset.
+  k exec "deploy/$play" -c backup -- /bin/bash -c \
+    'nohup /bin/bash /scripts/world-sync.sh now >/proc/1/fd/1 2>&1 </dev/null &'
+  echo "copying the world to the NAS..."
+  for i in $(seq 120); do
+    out="$(k logs "deploy/$play" -c backup --since-time="$since" 2>/dev/null || true)"
+    if grep -qE 'saved |copy failed|skip:|not reachable' <<<"$out"; then echo "$out"; return 0; fi
+    sleep 5
+  done
+  die "no result after 10 minutes: kubectl -n $ns logs deploy/$play -c backup"
 }
 
 worlds() {
