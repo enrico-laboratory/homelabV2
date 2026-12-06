@@ -1,10 +1,12 @@
 #!/bin/bash
 # Shared by the play pod's "seed" init container and its "backup" sidecar (itzg/minecraft-server image:
 # bash + rsync + rcon-cli). Mounts: /data = PVC root (play/, creative/, .world), /worlds = NAS dataset
-# tank-fast/minecraft-worlds (read-write). Env WORLD and VERSION come from the Secret minecraft-world.
+# tank-fast/minecraft-worlds (read-write). Env WORLD comes from the Secret minecraft-world.
 #
-#   world-sync.sh seed    init: if the PVC holds another world (or none), save that one to the NAS, then
-#                         copy $WORLD from the NAS into play/ and creative/ (empty = new world, generated)
+#   world-sync.sh seed    init: copy the world's settings (<world>/server.env, must set VERSION) into play/
+#                         and creative/ as .server.env, read by the server containers at every start; if
+#                         the PVC holds another world (or none), save that one to the NAS, then copy $WORLD
+#                         from the NAS into play/ and creative/ (no level.dat = new world, generated)
 #   world-sync.sh loop    sidecar: copy play/world to the NAS every BACKUP_INTERVAL seconds, and once more
 #                         on SIGTERM (a native sidecar is stopped after the server, which saves on SIGTERM)
 #   world-sync.sh now     one copy now, with save-off/save-on (scripts/minecraft.sh backup)
@@ -43,9 +45,16 @@ live_copy() {
 
 case "${1:-}" in
   seed)
-    : "${WORLD:?}" "${VERSION:?}"
-    mkdir -p "/worlds/$WORLD" /data/play /data/creative
-    echo "$VERSION" > "/worlds/$WORLD/VERSION"
+    : "${WORLD:?}"
+    settings="/worlds/$WORLD/server.env"
+    # Without VERSION the image would take the latest Minecraft and upgrade the world for good: refuse.
+    if ! grep -qE '^VERSION=.+' "$settings" 2>/dev/null; then
+      log "ERROR: $settings is missing or has no VERSION= line (scripts/minecraft.sh config $WORLD)"
+      exit 1
+    fi
+    mkdir -p /data/play /data/creative
+    for d in play creative; do install -m 0644 -o 1000 -g 1000 "$settings" "/data/$d/.server.env"; done
+    log "settings of $WORLD: $(grep -cvE '^[[:space:]]*(#|$)' "$settings") lines ($(grep -E '^VERSION=' "$settings"))"
     current="$(cat /data/.world 2>/dev/null || true)"
     if [[ "$current" == "$WORLD" ]]; then log "world $WORLD already on the PVC"; exit 0; fi
     if [[ -n "$current" ]]; then

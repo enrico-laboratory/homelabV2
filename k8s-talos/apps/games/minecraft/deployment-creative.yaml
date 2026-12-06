@@ -1,7 +1,8 @@
 # Creative server of the active world (port 25566), ON DEMAND: scripts/minecraft.sh creative on|off.
 # `replicas` is deliberately not set (see deployment.yaml). Same PVC as the play server (creative/
 # folder); the PVC is ReadWriteOnce, so the pod must run on the play pod's node (podAffinity): creative
-# only runs while play does. Not backed up: it is a copy of play.
+# only runs while play does. Not backed up: it is a copy of play. Same per-world settings as play
+# (creative/.server.env, written by play's seed), with creative mode and its own ports forced on top.
 # Init container:
 #   sync: replaces creative/world with a copy of play/world when play/.sync-requested exists
 #         (scripts/minecraft.sh sync, which pauses saving on play during the copy) or when creative has no
@@ -56,10 +57,19 @@ spec:
       containers:
       - name: creative
         image: itzg/minecraft-server:2026.11.1-java21
+        # Shared defaults below; the world's own settings (NAS <world>/server.env, copied to /data/.server.env
+        # by the seed init container) are read on top of them at every start, then the pinned values (ports, creative mode).
+        # No envFrom on the Secret here: the image has its own WORLD variable (a world to copy in).
+        command:
+        - /bin/bash
+        - -c
+        - |
+          set -a
+          . /data/.server.env
+          SERVER_PORT=25566 RCON_PORT=25576 MODE=creative FORCE_GAMEMODE=true
+          set +a
+          exec /image/scripts/start
         env:
-        # only VERSION: the image reads its own WORLD variable (a world to copy in), so no envFrom here
-        - name: VERSION
-          valueFrom: {secretKeyRef: {name: minecraft-world, key: VERSION}}
         - {name: EULA, value: "TRUE"}
         - {name: TYPE, value: VANILLA}
         - {name: MEMORY, value: 2G}
