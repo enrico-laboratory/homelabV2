@@ -1,9 +1,18 @@
-# Minecraft worlds, one folder each on top of ./base. To add a world: copy a world folder, change the
-# name, VERSION and LB IP, put its seed in the NAS dataset tank-fast/minecraft-worlds/<world>/world,
-# list it here, add mc-<world> in dns/ and a backup CronJob in ../pvc-backup.
+# One Minecraft server, playing the one active world (Secret minecraft-world: WORLD, VERSION). Every world
+# lives in the NAS dataset tank-fast/minecraft-worlds/<world>/world (snapshotted by sanoid, replicated to
+# truenas-backup); the PVC holds a working copy of the active one, copied back hourly and on every stop.
+# Everything is driven by scripts/minecraft.sh (repo root): on|off, creative on|off, sync, backup,
+# worlds, switch <world>, new <world>.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: games
 resources:
-- world1
-- world2
+- sops_secret.yaml
+- pvc.yaml
+- deployment.yaml
+- deployment-creative.yaml
+- service.yaml
+configMapGenerator:
+- name: minecraft-scripts
+  files:
+  - scripts/world-sync.sh

@@ -98,7 +98,7 @@ truenas_replications:
   - { source: tank-data/media/library,    target: library,    regex: "^(auto|autosnap)[-_].*", dow: tue, hour: "23", minute: "0" }
   - { source: tank-data/media/music,      target: music,      regex: "^(auto|autosnap)[-_].*", dow: tue, hour: "23", minute: "30" }
   - { source: tank-data/media/videos,     target: videos,     regex: "^(auto-|autosnap_).*",   dow: wed, hour: "22", minute: "0" }
-  - { source: tank-fast/minecraft,        target: minecraft,  regex: "^(auto-|autosnap_).*",   dow: thu, hour: "22", minute: "0" }
+  - { source: tank-fast/minecraft-worlds, target: minecraft-worlds, regex: "^(auto-|autosnap_).*", dow: thu, hour: "22", minute: "0" }
 
 truenas_alert_level: WARNING
 truenas_alert_services_absent: ["E-Mail", "SNMP Trap"]

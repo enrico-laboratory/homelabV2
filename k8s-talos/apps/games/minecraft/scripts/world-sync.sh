@@ -1,0 +1,87 @@
+#!/bin/bash
+# Shared by the play pod's "seed" init container and its "backup" sidecar (itzg/minecraft-server image:
+# bash + rsync + rcon-cli). Mounts: /data = PVC root (play/, creative/, .world), /worlds = NAS dataset
+# tank-fast/minecraft-worlds (read-write). Env WORLD and VERSION come from the Secret minecraft-world.
+#
+#   world-sync.sh seed    init: if the PVC holds another world (or none), save that one to the NAS, then
+#                         copy $WORLD from the NAS into play/ and creative/ (empty = new world, generated)
+#   world-sync.sh loop    sidecar: copy play/world to the NAS every BACKUP_INTERVAL seconds, and once more
+#                         on SIGTERM (a native sidecar is stopped after the server, which saves on SIGTERM)
+#   world-sync.sh now     one copy now, with save-off/save-on (scripts/minecraft.sh backup)
+set -euo pipefail
+
+log() { echo "$(date '+%F %T') $*"; }
+
+# Copy a world folder to /worlds/<name>/world. rsync goes into .world.next (the previous copy, so only
+# changed files are written), then the folders are swapped: /worlds/<name>/world is always a whole world.
+to_nas() {
+  local src="$1" name="$2" dst="/worlds/$2"
+  if [[ ! -f "$src/level.dat" ]]; then log "skip: no level.dat in $src"; return 0; fi
+  mkdir -p "$dst"
+  # an interrupted swap leaves .world.prev and no world: put it back first
+  if [[ ! -d "$dst/world" && -d "$dst/.world.prev" ]]; then mv "$dst/.world.prev" "$dst/world"; fi
+  rm -rf "$dst/.world.prev"
+  rsync -a --delete --exclude session.lock "$src/" "$dst/.world.next/"
+  if [[ -d "$dst/world" ]]; then mv "$dst/world" "$dst/.world.prev"; fi
+  mv "$dst/.world.next" "$dst/world"
+  if [[ -d "$dst/.world.prev" ]]; then mv "$dst/.world.prev" "$dst/.world.next"; fi
+  log "saved $src -> $dst/world ($(du -sh "$dst/world" | cut -f1))"
+}
+
+rcon() { rcon-cli --config /data/play/.rcon-cli.yaml "$@"; }
+
+# Copy while the server runs: stop autosave, flush, copy, autosave back on.
+live_copy() {
+  if ! rcon list >/dev/null 2>&1; then log "server not reachable over rcon, no copy"; return 0; fi
+  rcon save-off >/dev/null
+  local rc=0
+  { rcon "save-all flush" >/dev/null && to_nas /data/play/world "$WORLD"; } || rc=$?
+  rcon save-on >/dev/null || log "WARNING: save-on failed"
+  if [[ "$rc" != 0 ]]; then log "copy failed ($rc)"; fi
+  return 0
+}
+
+case "${1:-}" in
+  seed)
+    : "${WORLD:?}" "${VERSION:?}"
+    mkdir -p "/worlds/$WORLD" /data/play /data/creative
+    echo "$VERSION" > "/worlds/$WORLD/VERSION"
+    current="$(cat /data/.world 2>/dev/null || true)"
+    if [[ "$current" == "$WORLD" ]]; then log "world $WORLD already on the PVC"; exit 0; fi
+    if [[ -n "$current" ]]; then
+      log "PVC holds $current, switching to $WORLD: saving $current first"
+      to_nas /data/play/world "$current"
+    fi
+    rm -rf /data/play/world /data/creative/world
+    if [[ -f "/worlds/$WORLD/world/level.dat" ]]; then
+      log "copying $WORLD from the NAS"
+      rsync -a --exclude session.lock "/worlds/$WORLD/world/" /data/play/world/
+      rsync -a /data/play/world/ /data/creative/world/
+    else
+      log "no world on the NAS for $WORLD: the server generates a new one"
+    fi
+    chown -R 1000:1000 /data/play /data/creative
+    echo "$WORLD" > /data/.world
+    log "seed done"
+    ;;
+  loop)
+    : "${WORLD:?}"
+    interval="${BACKUP_INTERVAL:-3600}"
+    stop=0
+    trap 'stop=1' TERM
+    log "backup of $WORLD every ${interval}s and on stop"
+    while [[ "$stop" == 0 ]]; do
+      sleep "$interval" & wait $! || true
+      [[ "$stop" == 0 ]] && live_copy
+    done
+    # SIGTERM: the server container has already exited and saved the world
+    log "stopping: final copy"
+    to_nas /data/play/world "$WORLD"
+    ;;
+  now)
+    : "${WORLD:?}"
+    live_copy
+    ;;
+  *)
+    echo "usage: $0 seed|loop|now" >&2; exit 2 ;;
+esac

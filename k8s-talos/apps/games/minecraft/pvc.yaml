@@ -1,3 +1,5 @@
+# Working copy of the active world: play/ (server folder, world/ inside), creative/ (same), .world (name
+# of the world on the PVC, read by the seed init container to notice a switch).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
