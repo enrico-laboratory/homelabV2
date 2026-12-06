@@ -53,9 +53,10 @@ spec:
       containers:
       - name: play
         image: itzg/minecraft-server:2026.11.1-java21
-        envFrom:
-        - secretRef: {name: minecraft-world} # VERSION (WORLD is ignored by the image)
         env:
+        # only VERSION: the image reads its own WORLD variable (a world to copy in), so no envFrom here
+        - name: VERSION
+          valueFrom: {secretKeyRef: {name: minecraft-world, key: VERSION}}
         - {name: EULA, value: "TRUE"}
         - {name: TYPE, value: VANILLA}
         - {name: MEMORY, value: 2G}
