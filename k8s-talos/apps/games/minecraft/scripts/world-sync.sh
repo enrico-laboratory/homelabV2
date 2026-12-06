@@ -25,7 +25,7 @@ to_nas() {
   if [[ -d "$dst/world" ]]; then mv "$dst/world" "$dst/.world.prev"; fi
   mv "$dst/.world.next" "$dst/world"
   if [[ -d "$dst/.world.prev" ]]; then mv "$dst/.world.prev" "$dst/.world.next"; fi
-  log "saved $src -> $dst/world ($(du -sh "$dst/world" | cut -f1))"
+  log "saved $src -> $dst/world ($(du -sh --apparent-size "$dst/world" | cut -f1))"
 }
 
 rcon() { rcon-cli --config /data/play/.rcon-cli.yaml "$@"; }
