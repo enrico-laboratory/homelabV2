@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 300 # server save on SIGTERM, then the sidecar's final copy
       initContainers:
       - name: seed
-        image: itzg/minecraft-server:2026.11.1-java21
+        image: itzg/minecraft-server:2026.11.1-java25
         command: [/bin/bash, /scripts/world-sync.sh, seed]
         envFrom:
         - secretRef: {name: minecraft-world}
@@ -38,7 +38,7 @@ spec:
         - {name: worlds, mountPath: /worlds}
         - {name: scripts, mountPath: /scripts, readOnly: true}
       - name: backup
-        image: itzg/minecraft-server:2026.11.1-java21
+        image: itzg/minecraft-server:2026.11.1-java25
         restartPolicy: Always # native sidecar
         command: [/bin/bash, /scripts/world-sync.sh, loop]
         envFrom:
@@ -54,7 +54,7 @@ spec:
         - {name: scripts, mountPath: /scripts, readOnly: true}
       containers:
       - name: play
-        image: itzg/minecraft-server:2026.11.1-java21
+        image: itzg/minecraft-server:2026.11.1-java25
         # Shared defaults below; the world's own settings (NAS <world>/server.env, copied to /data/.server.env
         # by the seed init container) are read on top of them at every start, then the pinned values.
         # No envFrom on the Secret here: the image has its own WORLD variable (a world to copy in).

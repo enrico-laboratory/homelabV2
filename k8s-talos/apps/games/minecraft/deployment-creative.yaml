@@ -56,7 +56,7 @@ spec:
         - {name: data, mountPath: /data}
       containers:
       - name: creative
-        image: itzg/minecraft-server:2026.11.1-java21
+        image: itzg/minecraft-server:2026.11.1-java25
         # Shared defaults below; the world's own settings (NAS <world>/server.env, copied to /data/.server.env
         # by the seed init container) are read on top of them at every start, then the pinned values (ports, creative mode).
         # No envFrom on the Secret here: the image has its own WORLD variable (a world to copy in).
