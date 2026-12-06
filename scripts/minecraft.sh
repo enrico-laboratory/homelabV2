@@ -219,9 +219,33 @@ edit_config() {
   world="${world:-$active}"
   valid_name "$world"
   nas_has "$world" || die "no folder $nas_dir/$world on the NAS"
-  ssh -t "$nas" "sudoedit $(settings_file "$world")"
-  [[ -n "$(world_version "$world")" ]] \
-    || echo "WARNING: $(settings_file "$world") has no VERSION= line: the server refuses to start this world" >&2
+  # Edit a local copy in your editor, then write it back (sudoedit refuses files in a folder the user
+  # can write to, which the world folders are).
+  local f tmp editor="${VISUAL:-${EDITOR:-vi}}"
+  f="$(settings_file "$world")"
+  tmp="$(mktemp -t minecraft-server-env)"
+  if ! ssh -n "$nas" "cat $f" >"$tmp" 2>/dev/null; then
+    echo "$f does not exist yet: starting from the template"
+    settings_template "" "" >"$tmp"
+  fi
+  cp "$tmp" "$tmp.orig"
+  while true; do
+    # shellcheck disable=SC2086 # EDITOR may carry arguments, e.g. "code -w"
+    $editor "$tmp"
+    grep -qE '^VERSION=.+' "$tmp" && break
+    if ! confirm "No VERSION= line: the server would refuse this world. Edit again?"; then
+      rm -f "$tmp" "$tmp.orig"
+      die "not saved"
+    fi
+  done
+  if cmp -s "$tmp" "$tmp.orig"; then
+    rm -f "$tmp" "$tmp.orig"
+    echo "no changes"
+    return 0
+  fi
+  ssh "$nas" "sudo tee $f >/dev/null && sudo chown 1000:1000 $f" <"$tmp"
+  rm -f "$tmp" "$tmp.orig"
+  echo "saved $f"
   if [[ "$world" == "$active" ]] && play_ready; then
     if confirm "$world is running: restart it now to apply (players are disconnected, creative goes off)?"; then
       play_off
