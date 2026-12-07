@@ -27,7 +27,7 @@ spec:
             runAsUser: 65532
           containers:
             - name: calendar
-              image: ghcr.io/enrico-laboratory/custos:v0.8.1
+              image: ghcr.io/enrico-laboratory/custos:v0.9.0
               command: ["/custos-calendar", "--allow-music-projects"]
               env:
                 - { name: CUSTOS_API, value: "http://custos.custos.svc.cluster.local:8080" }
