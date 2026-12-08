@@ -30,7 +30,7 @@ spec:
                       app: karakeep-web
           initContainers:
             - name: dump
-              image: alpine:3.22
+              image: alpine:3.25
               command: ["/bin/sh", "-c"]
               args:
                 - |
@@ -87,7 +87,7 @@ spec:
                 - { name: repo, mountPath: /repo }
           containers:
             - name: check
-              image: alpine:3.22
+              image: alpine:3.25
               command: ["/bin/sh", "-c"]
               args:
                 - |
