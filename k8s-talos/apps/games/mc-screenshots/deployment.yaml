@@ -1,0 +1,64 @@
+# Minecraft screenshot catalogue (~/repos/mc-screenshots): SQLite on the PVC, so one replica.
+# Release: bump the tag (see the mc-screenshots README, "Release and deploy").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mc-screenshots
+  labels:
+    app: mc-screenshots
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # RWO volume and one SQLite writer
+  selector:
+    matchLabels:
+      app: mc-screenshots
+  template:
+    metadata:
+      labels:
+        app: mc-screenshots
+    spec:
+      imagePullSecrets:
+      - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      containers:
+      - name: mc-screenshots
+        image: ghcr.io/enrico-laboratory/mc-screenshots:v0.1.0
+        ports:
+        - containerPort: 8080
+        env:
+        - name: OLLAMA_URL # vision model on the GPU node (apps/ai/ollama); pulled by hand
+          value: http://ollama.ai.svc.cluster.local:11434
+        - name: OLLAMA_MODEL
+          value: qwen2.5vl:7b
+        - name: UPLOAD_TOKEN
+          valueFrom:
+            secretKeyRef: {name: mc-screenshots, key: UPLOAD_TOKEN}
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        livenessProbe:
+          httpGet: {path: /healthz, port: 8080}
+          periodSeconds: 20
+        readinessProbe:
+          httpGet: {path: /healthz, port: 8080}
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: 96Mi
+            cpu: 20m
+          limits:
+            memory: 512Mi # sharp decodes 2560 px screenshots
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: mc-screenshots-data
