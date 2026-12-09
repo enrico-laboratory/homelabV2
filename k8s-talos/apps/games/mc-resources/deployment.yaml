@@ -27,7 +27,7 @@ spec:
         fsGroup: 65532
       containers:
       - name: mc-resources
-        image: ghcr.io/enrico-laboratory/mc-resources:v0.2.0
+        image: ghcr.io/enrico-laboratory/mc-resources:v0.3.0
         ports:
         - containerPort: 8080
         env:
