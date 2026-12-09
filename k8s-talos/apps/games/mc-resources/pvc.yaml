@@ -1,8 +1,8 @@
-# mc-screenshots data (SQLite + images): on the retained class and never pruned by Flux.
+# mc-resources data (SQLite + images): on the retained class and never pruned by Flux.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: mc-screenshots-data
+  name: mc-resources-data
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:

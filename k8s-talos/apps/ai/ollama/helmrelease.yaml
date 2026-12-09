@@ -57,7 +57,7 @@ spec:
       # - orieg/gemma3-tools:12b-ft
       # - dolphin3:8b
       # - dolphin-phi
-      # Also pulled: qwen2.5vl:7b (mc-screenshots, apps/games/mc-screenshots)
+      # Also pulled: qwen2.5vl:7b (mc-resources, apps/games/mc-resources)
       models:
         pull: []
 

@@ -1,22 +1,22 @@
-# Minecraft screenshot catalogue (~/repos/mc-screenshots): SQLite on the PVC, so one replica.
-# Release: bump the tag (see the mc-screenshots README, "Release and deploy").
+# Minecraft screenshot catalogue (~/repos/mc-resources): SQLite on the PVC, so one replica.
+# Release: bump the tag (see the mc-resources README, "Release and deploy").
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mc-screenshots
+  name: mc-resources
   labels:
-    app: mc-screenshots
+    app: mc-resources
 spec:
   replicas: 1
   strategy:
     type: Recreate # RWO volume and one SQLite writer
   selector:
     matchLabels:
-      app: mc-screenshots
+      app: mc-resources
   template:
     metadata:
       labels:
-        app: mc-screenshots
+        app: mc-resources
     spec:
       imagePullSecrets:
       - name: ghcr-pull
@@ -26,8 +26,8 @@ spec:
         runAsGroup: 65532
         fsGroup: 65532
       containers:
-      - name: mc-screenshots
-        image: ghcr.io/enrico-laboratory/mc-screenshots:v0.1.0
+      - name: mc-resources
+        image: ghcr.io/enrico-laboratory/mc-resources:v0.2.0
         ports:
         - containerPort: 8080
         env:
@@ -37,7 +37,7 @@ spec:
           value: qwen2.5vl:7b
         - name: UPLOAD_TOKEN
           valueFrom:
-            secretKeyRef: {name: mc-screenshots, key: UPLOAD_TOKEN}
+            secretKeyRef: {name: mc-resources, key: UPLOAD_TOKEN}
         volumeMounts:
         - name: data
           mountPath: /data
@@ -61,4 +61,4 @@ spec:
       volumes:
       - name: data
         persistentVolumeClaim:
-          claimName: mc-screenshots-data
+          claimName: mc-resources-data
