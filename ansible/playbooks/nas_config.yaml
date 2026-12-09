@@ -64,13 +64,7 @@
           enabled: false
       - name: "media/videos"
         pool: "tank-data"
-      # zvol (NTFS, MultiMC instances of the old Windows iSCSI disk); the nas_zfs role only checks it exists.
-      # Every world in it was copied into minecraft-worlds (2026-12-06): to be deleted, then this entry removed.
-      - name: "minecraft"
-        pool: "tank-fast"
-        nfs:
-          enabled: false
-      # Home of all Minecraft worlds (<world>/world + VERSION; replicated to truenas-backup). The k8s server
+      # Home of all Minecraft worlds (<world>/world + server.env; replicated to truenas-backup). The k8s server
       # copies the active world to its PVC and back (hourly and on stop), read-write as root: no_root_squash.
       - name: "minecraft-worlds"
         pool: "tank-fast"
