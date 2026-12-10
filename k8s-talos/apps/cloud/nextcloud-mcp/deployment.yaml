@@ -1,0 +1,58 @@
+# Nextcloud MCP server (github.com/cbcoutinho/nextcloud-mcp-server), single-user BasicAuth mode:
+# it acts as the user in the Secret (an app password). The MCP endpoint has no auth of its own,
+# so it is reachable on the LAN only (through Traefik), never through the Cloudflare tunnel.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextcloud-mcp
+  labels:
+    app: nextcloud-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nextcloud-mcp
+  template:
+    metadata:
+      labels:
+        app: nextcloud-mcp
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # image user appuser (uid 1000, gid 0); named users fail runAsNonRoot
+        runAsGroup: 0
+      containers:
+      - name: nextcloud-mcp
+        image: ghcr.io/cbcoutinho/nextcloud-mcp-server:0.259.0
+        ports:
+        - name: http
+          containerPort: 8000
+        env:
+        # Public hostname, not the in-cluster Service: Nextcloud checks trusted_domains.
+        - name: NEXTCLOUD_HOST
+          value: https://nextcloud.enricoruggieri.com
+        envFrom:
+        - secretRef:
+            name: nextcloud-mcp # NEXTCLOUD_USERNAME, NEXTCLOUD_PASSWORD (app password)
+        volumeMounts:
+        - name: data
+          mountPath: /app/data
+        livenessProbe:
+          httpGet: {path: /health/live, port: http}
+          periodSeconds: 20
+        readinessProbe:
+          httpGet: {path: /health/ready, port: http}
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: 128Mi
+            cpu: 20m
+          limits:
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+      volumes:
+      - name: data
+        emptyDir: {} # no state in single-user mode

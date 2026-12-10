@@ -5,4 +5,5 @@ resources:
 - nextcloud
 - nextcloud-backup
 - nextcloud-library-sync
+- nextcloud-mcp
 - onlyoffice
