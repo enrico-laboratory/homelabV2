@@ -46,7 +46,7 @@ spec:
                 - { name: nextcloud-data, mountPath: /data, subPath: data }
           containers:
             - name: files-scan
-              image: nextcloud:35.0.3-apache
+              image: nextcloud:35.0.4-apache
               command: ["/bin/sh", "-c"]
               args:
                 - su -s /bin/sh www-data -c 'php /var/www/html/occ files:scan --path="admin/files/Library"'

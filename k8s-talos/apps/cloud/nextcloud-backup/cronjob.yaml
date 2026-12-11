@@ -57,7 +57,7 @@ spec:
                 - { name: cache, mountPath: /cache }
                 - { name: repo, mountPath: /repo }
             - name: maintenance-on
-              image: nextcloud:35.0.3-apache
+              image: nextcloud:35.0.4-apache
               command: ["/bin/sh", "-c"]
               args:
                 - su -s /bin/sh www-data -c 'php /var/www/html/occ maintenance:mode --on'
@@ -103,7 +103,7 @@ spec:
               volumeMounts: *resticMounts
           containers:
             - name: maintenance-off
-              image: nextcloud:35.0.3-apache
+              image: nextcloud:35.0.4-apache
               command: ["/bin/sh", "-c"]
               args:
                 - |
