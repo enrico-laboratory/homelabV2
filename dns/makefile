@@ -12,9 +12,14 @@ encrypt_tfvars:
 decrypt_tfvars:
 	SOPS_AGE_KEY_FILE=$(SOPS_KEY_PATH) sops -d $(ENCRYPTED_FILE) > $(DECRYPTED_FILE)
 
-apply:
+# The state is local and gitignored: it exists only in the main checkout. From a worktree,
+# plan against it with: make plan args="-state=<main checkout>/dns/terraform.tfstate"
+# The decrypted tfvars go to a temp file that is always removed.
+plan apply:
 	@tmpfile=$$(mktemp) && \
 	SOPS_AGE_KEY_FILE=$(SOPS_KEY_PATH) sops -d $(ENCRYPTED_FILE) > $$tmpfile && \
-	terraform apply -lock=false -var-file=$$tmpfile || \
-	rm -f $$tmpfile
+	terraform $@ -lock=false -var-file=$$tmpfile $(args); \
+	rc=$$?; rm -f $$tmpfile; exit $$rc
+
+.PHONY: encrypt_tfvars decrypt_tfvars plan apply
 
