@@ -23,7 +23,7 @@ spec:
         runAsGroup: 0
       containers:
       - name: nextcloud-mcp
-        image: ghcr.io/cbcoutinho/nextcloud-mcp-server:0.259.0
+        image: ghcr.io/cbcoutinho/nextcloud-mcp-server:0.262.0
         ports:
         - name: http
           containerPort: 8000
