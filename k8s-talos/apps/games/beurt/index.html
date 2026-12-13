@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wie is aan de beurt?</title>
+<style>
+  :root { --bg: #fdf6e3; --ink: #3b3355; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4vh; min-height: 100vh; padding: 4vh 4vw;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Baloo 2", system-ui, sans-serif;
+    color: var(--ink); background: var(--bg);
+    transition: background-color .5s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.febe { background: #ffd6e8; }
+  body.lev  { background: #d4f5c9; }
+  h1 { margin: 0; font-size: clamp(2rem, 7vw, 4.5rem); text-align: center; }
+  #ask {
+    width: clamp(140px, 32vw, 240px); aspect-ratio: 1; border: none; border-radius: 50%;
+    font: inherit; font-size: clamp(5rem, 20vw, 10rem); font-weight: bold; line-height: 1;
+    color: #fff; background: #f4a259; cursor: pointer;
+    box-shadow: 0 10px 0 #c97b34, 0 14px 30px rgba(0,0,0,.2);
+    transition: transform .1s, box-shadow .1s;
+  }
+  #ask:active { transform: translateY(8px); box-shadow: 0 2px 0 #c97b34, 0 4px 10px rgba(0,0,0,.2); }
+  #ask.spin { animation: wobble .6s ease-in-out; }
+  #result {
+    display: flex; flex-direction: column; align-items: center; gap: 1vh;
+    min-height: clamp(200px, 38vh, 360px);
+  }
+  #result.show { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+  #name { font-size: clamp(3.5rem, 15vw, 8rem); font-weight: bold; margin: 0; }
+  #name.febe { color: #e0417f; }
+  #name.lev  { color: #2e8b2e; }
+  #pic svg { width: clamp(140px, 30vw, 260px); height: auto; }
+  @keyframes pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes wobble {
+    0%,100% { transform: rotate(0); } 20% { transform: rotate(-15deg); }
+    40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); }
+  }
+</style>
+</head>
+<body>
+  <h1>Wie is aan de beurt?</h1>
+  <button id="ask" type="button" aria-label="Kies wie aan de beurt is">?</button>
+  <div id="result" aria-live="polite">
+    <p id="name"></p>
+    <div id="pic"></div>
+  </div>
+
+<template id="flower">
+  <svg viewBox="0 0 200 220" role="img" aria-label="bloem">
+    <path d="M100 110 C100 150 96 180 100 215" stroke="#3a9a3a" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <ellipse cx="72" cy="175" rx="24" ry="11" fill="#4cb84c" transform="rotate(-30 72 175)"/>
+    <ellipse cx="128" cy="160" rx="24" ry="11" fill="#4cb84c" transform="rotate(30 128 160)"/>
+    <g fill="#ff7eb6">
+      <circle cx="100" cy="52" r="30"/><circle cx="148" cy="86" r="30"/>
+      <circle cx="130" cy="140" r="30"/><circle cx="70" cy="140" r="30"/>
+      <circle cx="52" cy="86" r="30"/>
+    </g>
+    <circle cx="100" cy="98" r="26" fill="#ffd23f"/>
+    <circle cx="91" cy="92" r="4" fill="#3b3355"/><circle cx="109" cy="92" r="4" fill="#3b3355"/>
+    <path d="M89 104 Q100 114 111 104" stroke="#3b3355" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </svg>
+</template>
+
+<template id="excavator">
+  <svg viewBox="0 0 260 200" role="img" aria-label="graafmachine">
+    <!-- tracks -->
+    <rect x="20" y="150" width="150" height="36" rx="18" fill="#444"/>
+    <g fill="#888"><circle cx="40" cy="168" r="11"/><circle cx="72" cy="168" r="11"/>
+      <circle cx="104" cy="168" r="11"/><circle cx="136" cy="168" r="11"/><circle cx="152" cy="168" r="7"/></g>
+    <!-- body and cab -->
+    <rect x="28" y="112" width="140" height="40" rx="8" fill="#ffc107"/>
+    <rect x="44" y="60" width="62" height="56" rx="8" fill="#ffc107"/>
+    <rect x="54" y="70" width="42" height="30" rx="5" fill="#bfe6ff"/>
+    <rect x="20" y="118" width="16" height="30" rx="4" fill="#e0a800"/>
+    <!-- boom, arm, bucket -->
+    <path d="M150 120 L196 50" stroke="#e0a800" stroke-width="18" stroke-linecap="round"/>
+    <path d="M196 50 L232 112" stroke="#e0a800" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="196" cy="50" r="9" fill="#555"/>
+    <circle cx="150" cy="120" r="9" fill="#555"/>
+    <path d="M222 108 L252 108 L244 146 Q232 156 216 140 Z" fill="#666"/>
+    <g fill="#666"><path d="M220 140 l-4 10 l8 -4 z"/><path d="M232 146 l-2 10 l8 -6 z"/></g>
+  </svg>
+</template>
+
+<script>
+  const kids = [
+    { name: "Febe", cls: "febe", pic: "flower" },
+    { name: "Lev",  cls: "lev",  pic: "excavator" },
+  ];
+  const btn = document.getElementById("ask");
+  const result = document.getElementById("result");
+  const nameEl = document.getElementById("name");
+  const picEl = document.getElementById("pic");
+
+  function pick() {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return kids[buf[0] % kids.length];
+  }
+
+  btn.addEventListener("click", () => {
+    btn.disabled = true;
+    btn.classList.remove("spin"); void btn.offsetWidth; btn.classList.add("spin");
+    result.classList.remove("show");
+    nameEl.textContent = ""; picEl.replaceChildren();
+    document.body.className = "";
+    setTimeout(() => {
+      const kid = pick();
+      nameEl.textContent = kid.name;
+      nameEl.className = kid.cls;
+      picEl.replaceChildren(document.getElementById(kid.pic).content.cloneNode(true));
+      document.body.className = kid.cls;
+      void result.offsetWidth; result.classList.add("show");
+      btn.disabled = false;
+    }, 600);
+  });
+</script>
+</body>
+</html>
