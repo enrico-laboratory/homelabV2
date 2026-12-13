@@ -9,7 +9,8 @@ metadata:
   name: karakeep-backup
   namespace: mediaserver
 spec:
-  schedule: "0 3 * * *"
+  # Off the hour: Karakeep refreshes RSS feeds (DB writes) at every hh:00.
+  schedule: "17 3 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
@@ -35,7 +36,14 @@ spec:
               args:
                 - |
                   apk add --no-cache sqlite curl jq >/dev/null || { touch /status/failed; exit 0; }
-                  sqlite3 /data/db.db ".backup /dump/db.db" || touch /status/failed
+                  # db.db is in rollback-journal mode: any Karakeep write (e.g. the hourly
+                  # feed refresh) locks readers out. Wait for the lock instead of failing.
+                  ok=""
+                  for i in 1 2 3; do
+                    sqlite3 -cmd ".timeout 60000" /data/db.db ".backup /dump/db.db" && { ok=1; break; }
+                    echo "sqlite backup attempt $i failed, retrying in 30s"; sleep 30
+                  done
+                  [ -n "$ok" ] || touch /status/failed
                   # JSON export (portable, independent of the DB schema)
                   cursor=""; n=0
                   : > /dump/bookmarks.ndjson
