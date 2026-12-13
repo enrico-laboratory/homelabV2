@@ -83,6 +83,7 @@
         # Talos cluster Cilium Gateway (PROXY protocol v2 keeps the client source IP)
         talos_gateway_ip: "192.168.100.202"
         talos_hostnames:
+          - beurt.enricoruggieri.com
           - calibreweb.enricoruggieri.com
           - comfyui.enricoruggieri.com
           - custos.enricoruggieri.com
