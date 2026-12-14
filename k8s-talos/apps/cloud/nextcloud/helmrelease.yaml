@@ -53,6 +53,9 @@ spec:
             'twofactor_enforced' => 'true', // must be the string 'true' ('yes' is ignored)
             'twofactor_enforced_groups' => array(),
             'twofactor_enforced_excluded_groups' => array(),
+            // In-cluster callers (custos-calendar over CalDAV) use the Service name. This
+            // array replaces config.php's, so it lists every domain.
+            'trusted_domains' => array('localhost', 'nextcloud.enricoruggieri.com', 'nextcloud.cloud.svc.cluster.local'),
           );
 
     persistence:
@@ -107,13 +110,14 @@ spec:
       enabled: true
       type: sidecar
 
-    # Switch Nextcloud from AJAX to cron background-job mode (idempotent).
+    # At every start (idempotent): cron background-job mode, and the Calendar and Contacts
+    # web apps (CalDAV/CardDAV are in core `dav`; these are the browser views of them).
     # Must be top-level: the chart ignores nextcloud.lifecycle.
     lifecycle:
       postStartCommand:
         - "/bin/sh"
         - "-c"
-        - "su -s /bin/sh www-data -c 'php /var/www/html/occ background:cron' || true"
+        - "su -s /bin/sh www-data -c 'cd /var/www/html; php occ background:cron; for a in calendar contacts; do php occ app:install $a || php occ app:enable $a; done' || true"
 
     ingress:
       enabled: false
