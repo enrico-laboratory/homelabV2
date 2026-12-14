@@ -9,9 +9,7 @@ metadata:
   namespace: custos
 spec:
   schedule: "*/15 * * * *"
-  # Paused for the v0.10.0 upgrade until the owner makes the read-only API key
-  # (custos D207) on the account page; then the key goes into api-key below.
-  suspend: true
+  suspend: false
   concurrencyPolicy: Forbid # two runs at once would both insert the same new entries
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
@@ -38,10 +36,11 @@ spec:
                 - name: GOOGLE_CALENDAR_ID
                   valueFrom:
                     secretKeyRef: {name: custos-calendar, key: calendar-id}
-                # The owner's read-only key: the events are those the owner's account sees
+                # The owner's read-only key (custos D207): the events are those the owner's
+                # account sees. Another account's key would make the sync remove the owner's entries.
                 - name: CUSTOS_API_KEY
                   valueFrom:
-                    secretKeyRef: {name: custos-calendar, key: api-key}
+                    secretKeyRef: {name: custos-calendar-api, key: api-key}
               volumeMounts:
                 - { name: key, mountPath: /key, readOnly: true }
               resources:

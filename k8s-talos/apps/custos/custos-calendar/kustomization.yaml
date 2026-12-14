@@ -4,3 +4,4 @@ namespace: custos
 resources:
 - cronjob.yaml
 - sops_secret.yaml
+- sops_api_secret.yaml
