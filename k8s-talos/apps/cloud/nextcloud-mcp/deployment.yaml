@@ -45,10 +45,11 @@ spec:
           periodSeconds: 10
         resources:
           requests:
-            memory: 128Mi
+            memory: 256Mi
             cpu: 20m
           limits:
-            memory: 512Mi
+            # PDF parsing (pymupdf, OCR escalation) of several files at once was OOM-killed at 512Mi.
+            memory: 2Gi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
