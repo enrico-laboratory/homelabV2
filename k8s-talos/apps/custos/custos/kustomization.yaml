@@ -7,3 +7,4 @@ resources:
 - httproute.yaml
 - sops_secret.yaml
 - sops_pull_secret.yaml
+- sops_smtp_secret.yaml

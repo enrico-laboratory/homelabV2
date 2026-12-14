@@ -9,7 +9,9 @@ metadata:
   namespace: custos
 spec:
   schedule: "*/15 * * * *"
-  suspend: false
+  # Paused for the v0.10.0 upgrade until the owner makes the read-only API key
+  # (custos D207) on the account page; then the key goes into api-key below.
+  suspend: true
   concurrencyPolicy: Forbid # two runs at once would both insert the same new entries
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
@@ -27,7 +29,7 @@ spec:
             runAsUser: 65532
           containers:
             - name: calendar
-              image: ghcr.io/enrico-laboratory/custos:v0.9.0
+              image: ghcr.io/enrico-laboratory/custos:v0.10.0
               command: ["/custos-calendar", "--allow-music-projects"]
               env:
                 - { name: CUSTOS_API, value: "http://custos.custos.svc.cluster.local:8080" }
@@ -36,6 +38,10 @@ spec:
                 - name: GOOGLE_CALENDAR_ID
                   valueFrom:
                     secretKeyRef: {name: custos-calendar, key: calendar-id}
+                # The owner's read-only key: the events are those the owner's account sees
+                - name: CUSTOS_API_KEY
+                  valueFrom:
+                    secretKeyRef: {name: custos-calendar, key: api-key}
               volumeMounts:
                 - { name: key, mountPath: /key, readOnly: true }
               resources:

@@ -25,13 +25,29 @@ spec:
         runAsUser: 65532
       containers:
       - name: custos
-        image: ghcr.io/enrico-laboratory/custos:v0.9.0
+        image: ghcr.io/enrico-laboratory/custos:v0.10.0
         ports:
         - containerPort: 8080
         env:
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef: {name: custos-database, key: url}
+        # Accounts (custos 10a): the owner is app admin and holds the earlier data
+        - {name: CUSTOS_ADMIN_EMAIL, value: info@enricoruggieri.com}
+        - {name: CUSTOS_URL, value: "https://custos.enricoruggieri.com"}
+        # The Cilium gateway reads the client's address from Traefik's PROXY protocol
+        # (useRemoteAddress) and appends it to X-Forwarded-For; custos takes the last entry.
+        # Behind the Cloudflare tunnel (custos 10d) this becomes CF-Connecting-IP.
+        - {name: CUSTOS_CLIENT_IP_HEADER, value: X-Forwarded-For}
+        # Sign-in mails through Purelymail (custos D195)
+        - {name: CUSTOS_SMTP_HOST, value: smtp.purelymail.com}
+        - {name: CUSTOS_SMTP_PORT, value: "587"}
+        - {name: CUSTOS_SMTP_TLS, value: starttls}
+        - {name: CUSTOS_SMTP_USER, value: noreply@mail.custos.enricoruggieri.com}
+        - {name: CUSTOS_SMTP_FROM, value: "custos <noreply@mail.custos.enricoruggieri.com>"}
+        - name: CUSTOS_SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef: {name: custos-smtp, key: password}
         livenessProbe:
           httpGet: {path: /healthz, port: 8080}
           periodSeconds: 20
