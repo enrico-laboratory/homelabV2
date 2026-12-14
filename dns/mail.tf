@@ -6,12 +6,22 @@ variable "purelymail_ownership" {
   type        = map(string)
 }
 
+# MX, SPF and DMARC of the root domain are created only at the cutover from Google Workspace,
+# after the Google MX records and the old SPF were removed by hand in Cloudflare (two SPF
+# records would be invalid). Until then the root has only the ownership TXT and DKIM.
+variable "mail_cutover" {
+  type    = bool
+  default = false
+}
+
 locals {
   zone = "enricoruggieri.com"
   purelymail_domains = {
     # custos sends sign-in links and invitations from noreply@ (custos D195). Not on
     # custos.enricoruggieri.com itself: that name is a CNAME (ops, later the tunnel).
     custos = { fqdn = "mail.custos.${local.zone}", mx_spf = true }
+    # info@enricoruggieri.com, moving from Google Workspace
+    root = { fqdn = local.zone, mx_spf = var.mail_cutover }
   }
   purelymail_dkim = merge([
     for k, d in local.purelymail_domains : {
@@ -43,8 +53,11 @@ resource "cloudflare_record" "purelymail_dkim" {
   proxied  = false
 }
 
+# Purelymail's DMARC policy is p=reject: on a domain whose mail still leaves through
+# another provider (the root before the cutover: Google, no aligned DKIM, not in the SPF)
+# it would get that mail rejected. So DMARC follows the MX/SPF switch.
 resource "cloudflare_record" "purelymail_dmarc" {
-  for_each = local.purelymail_domains
+  for_each = local.purelymail_mx_spf
   zone_id  = var.cloudflare_zone_id
   name     = "_dmarc.${each.value.fqdn}"
   type     = "CNAME"
