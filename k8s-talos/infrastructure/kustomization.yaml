@@ -5,6 +5,7 @@ resources:
   - cilium-config
   - gateway
   - headlamp
+  - homepage
   - kyverno
   - monitoring
   - nvidia

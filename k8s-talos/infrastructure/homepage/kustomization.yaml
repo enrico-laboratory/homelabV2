@@ -1,0 +1,7 @@
+# Homepage itself runs on ops (ansible/playbooks/roles/compose_apps/templates/homepage);
+# this is only the identity it uses to discover the annotated HTTPRoutes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - rbac.yaml

@@ -1,0 +1,39 @@
+# Read-only identity for the dashboard: HTTPRoutes (tiles) and Gateways (URL scheme), nothing else.
+# The token Secret is filled in by the token controller, so nothing sensitive lives in git here;
+# a copy of it is in the Ansible SOPS vars (homepage_k8s_token).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: homepage
+  namespace: homepage
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: homepage
+rules:
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes", "gateways"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: homepage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: homepage
+subjects:
+  - kind: ServiceAccount
+    name: homepage
+    namespace: homepage
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: homepage-token
+  namespace: homepage
+  annotations:
+    kubernetes.io/service-account.name: homepage
+type: kubernetes.io/service-account-token
