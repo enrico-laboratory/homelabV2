@@ -14,10 +14,13 @@ tcp:
   services:
     talos-gateway:
       loadBalancer:
-        proxyProtocol:
-          version: 2
+        serversTransport: talos-gateway
         servers:
           - address: "{{ talos_gateway_ip }}:443"
+  serversTransports:
+    talos-gateway:
+      proxyProtocol:
+        version: 2
 
 http:
   routers:
