@@ -30,6 +30,12 @@ services:
       - traefik.http.routers.prometheus.entrypoints=websecure
       - traefik.http.routers.prometheus.tls.certresolver=cf
       - traefik.http.services.prometheus.loadbalancer.server.port=9090
+      - homepage.name=Prometheus (ops)
+      - homepage.description=Metrics of the hosts
+      - homepage.group=Monitoring
+      - homepage.icon=prometheus.png
+      - homepage.href=https://prometheus.enricoruggieri.com
+      - homepage.siteMonitor=https://prometheus.enricoruggieri.com
     restart: unless-stopped
 
   alertmanager:
@@ -51,6 +57,12 @@ services:
       - traefik.http.routers.alertmanager.entrypoints=websecure
       - traefik.http.routers.alertmanager.tls.certresolver=cf
       - traefik.http.services.alertmanager.loadbalancer.server.port=9093
+      - homepage.name=Alertmanager
+      - homepage.description=Alerts to Telegram
+      - homepage.group=Monitoring
+      - homepage.icon=alertmanager.png
+      - homepage.href=https://alertmanager.enricoruggieri.com
+      - homepage.siteMonitor=https://alertmanager.enricoruggieri.com
     restart: unless-stopped
 
   grafana:
@@ -73,6 +85,12 @@ services:
       - traefik.http.routers.grafana.entrypoints=websecure
       - traefik.http.routers.grafana.tls.certresolver=cf
       - traefik.http.services.grafana.loadbalancer.server.port=3000
+      - homepage.name=Grafana
+      - homepage.description=Metrics dashboards
+      - homepage.group=Monitoring
+      - homepage.icon=grafana.png
+      - homepage.href=https://grafana.enricoruggieri.com
+      - homepage.siteMonitor=https://grafana.enricoruggieri.com
     restart: unless-stopped
 
   gatus:
@@ -89,6 +107,12 @@ services:
       - traefik.http.routers.gatus.entrypoints=websecure
       - traefik.http.routers.gatus.tls.certresolver=cf
       - traefik.http.services.gatus.loadbalancer.server.port=8080
+      - homepage.name=Gatus
+      - homepage.description=Uptime checks
+      - homepage.group=Monitoring
+      - homepage.icon=gatus.png
+      - homepage.href=https://gatus.enricoruggieri.com
+      - homepage.siteMonitor=https://gatus.enricoruggieri.com
     volumes:
       - ./gatus:/config
       - gatus_db:/data
@@ -113,6 +137,12 @@ services:
       - traefik.http.routers.dozzle.entrypoints=websecure
       - traefik.http.routers.dozzle.tls.certresolver=cf
       - traefik.http.services.dozzle.loadbalancer.server.port=8080
+      - homepage.name=Dozzle
+      - homepage.description=Container logs on ops
+      - homepage.group=Monitoring
+      - homepage.icon=dozzle.png
+      - homepage.href=https://dozzle.enricoruggieri.com
+      - homepage.siteMonitor=https://dozzle.enricoruggieri.com
     networks:
       - main
 
@@ -121,6 +151,13 @@ services:
     container_name: netalertx
     restart: unless-stopped
     network_mode: host
+    labels:
+      - homepage.name=NetAlertX
+      - homepage.description=Devices on the network
+      - homepage.group=Infrastructure
+      - homepage.icon=netalertx.png
+      - homepage.href=https://netalertx.enricoruggieri.com
+      - homepage.siteMonitor=https://netalertx.enricoruggieri.com
     environment:
       - PORT=20211
       - LOADED_PLUGINS=["PIHOLE","ARPSCAN","NMAPDEV","MQTT","TELEGRAM"]

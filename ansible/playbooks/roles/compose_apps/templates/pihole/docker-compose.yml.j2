@@ -3,6 +3,13 @@ services:
   pihole:
     container_name: pihole
     image: pihole/pihole:2025.11.1
+    labels:
+      - homepage.name=Pi-hole
+      - homepage.description=DNS and ad blocking
+      - homepage.group=Infrastructure
+      - homepage.icon=pi-hole.png
+      - homepage.href=https://pihole.enricoruggieri.com/admin/
+      - homepage.siteMonitor=https://pihole.enricoruggieri.com/admin/
     ports:
       # DNS Ports
       - "53:53/tcp"

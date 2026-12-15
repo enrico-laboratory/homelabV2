@@ -51,6 +51,7 @@
     template:
       src: "{{ stack_name }}/{{ item.src }}.j2"
       dest: "{{ stack_folder }}/{{ item.dest }}"
+      mode: "{{ item.mode | default(omit) }}"
     loop: "{{ templates }}"
 
   - name: Copy all files in a folder

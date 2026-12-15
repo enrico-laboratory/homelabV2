@@ -13,6 +13,13 @@ services:
   zigbee2mqtt:
     container_name: zigbee2mqtt
     image: koenkk/zigbee2mqtt:2.8.0
+    labels:
+      - homepage.name=Zigbee2MQTT
+      - homepage.description=Zigbee devices
+      - homepage.group=Home
+      - homepage.icon=zigbee2mqtt.png
+      - homepage.href=https://zigbee2mqtt.enricoruggieri.com
+      - homepage.siteMonitor=https://zigbee2mqtt.enricoruggieri.com
     restart: unless-stopped
     volumes:
       - ./zigbee2mqtt/data:/app/data
@@ -27,6 +34,13 @@ services:
   homeassistant:
     container_name: homeassistant
     image: ghcr.io/home-assistant/home-assistant:2026.12.2
+    labels:
+      - homepage.name=Home Assistant
+      - homepage.description=Home automation
+      - homepage.group=Home
+      - homepage.icon=home-assistant.png
+      - homepage.href=https://homeassistant.enricoruggieri.com
+      - homepage.siteMonitor=https://homeassistant.enricoruggieri.com
     volumes:
       - ./homeassistant/config:/config
       - /etc/localtime:/etc/localtime:ro

@@ -70,6 +70,26 @@
       ansible.builtin.include_role:
         name: compose_apps
 
+    # Dashboard on home.enricoruggieri.com; tiles come from HTTPRoute annotations and container labels.
+    - name: Homepage
+      vars:
+        deploy: True
+        stack_name: "homepage"
+        state: "present"
+        application_folders:
+          - { "name": 'config', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
+          - { "name": 'kube', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0700" }
+        templates:
+          - { "src": "kubeconfig", "dest": "kube/config", "mode": "0600" }
+          - { "src": "config/settings.yaml", "dest": "config/settings.yaml" }
+          - { "src": "config/services.yaml", "dest": "config/services.yaml" }
+          - { "src": "config/kubernetes.yaml", "dest": "config/kubernetes.yaml" }
+          - { "src": "config/docker.yaml", "dest": "config/docker.yaml" }
+          - { "src": "config/widgets.yaml", "dest": "config/widgets.yaml" }
+          - { "src": "config/bookmarks.yaml", "dest": "config/bookmarks.yaml" }
+      ansible.builtin.include_role:
+        name: compose_apps
+
     # Reverse proxy for Docker services (label discovery) and TLS passthrough
     # to the Talos Gateway.
     - name: Traefik

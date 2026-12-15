@@ -1,0 +1,49 @@
+# Dashboard of every web UI in the homelab (https://home.enricoruggieri.com, LAN only, no login).
+# Tiles are discovered: HTTPRoute annotations in the cluster, homepage.* container labels on ops.
+networks:
+  main:
+    external: true
+    name: main
+  # Only homepage may talk to the socket proxy
+  docker-api:
+    internal: true
+
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.10.0
+    container_name: homepage
+    restart: unless-stopped
+    networks:
+      - main
+      - docker-api
+    environment:
+      - PUID={{ ansible_facts.user_uid }}
+      - PGID={{ ansible_facts.user_gid }}
+      - HOMEPAGE_ALLOWED_HOSTS=home.enricoruggieri.com
+      - KUBECONFIG=/kube/config
+      - TZ=Europe/Amsterdam
+    volumes:
+      - ./config:/app/config
+      - ./kube:/kube:ro
+    depends_on:
+      - docker-socket-proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.homepage.rule=Host(`home.enricoruggieri.com`)
+      - traefik.http.routers.homepage.entrypoints=websecure
+      - traefik.http.routers.homepage.tls.certresolver=cf
+      - traefik.http.services.homepage.loadbalancer.server.port=3000
+
+  # Read-only Docker API for the label discovery. Never publish its port: the API
+  # also returns the environment of the containers, secrets included.
+  docker-socket-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:v0.5.0
+    container_name: docker-socket-proxy
+    restart: unless-stopped
+    networks:
+      - docker-api
+    environment:
+      - CONTAINERS=1
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro

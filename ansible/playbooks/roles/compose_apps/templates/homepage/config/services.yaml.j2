@@ -1,0 +1,19 @@
+# Only what cannot describe itself. Cluster apps: gethomepage.dev/* annotations on their HTTPRoute.
+# Containers on ops: homepage.* labels in their compose template.
+- Monitoring:
+    - Prometheus (cluster):
+        icon: prometheus.png
+        href: http://192.168.100.200:9090
+        description: Metrics of the Talos cluster
+        siteMonitor: http://192.168.100.200:9090
+- Infrastructure:
+    - Proxmox:
+        icon: proxmox.png
+        href: https://192.168.100.23:8006
+        description: Virtual machines (pve_node3)
+        siteMonitor: https://192.168.100.23:8006
+    - TrueNAS backup:
+        icon: truenas-scale.png
+        href: https://truenas-backup.enricoruggieri.com
+        description: Backup storage
+        siteMonitor: https://truenas-backup.enricoruggieri.com
