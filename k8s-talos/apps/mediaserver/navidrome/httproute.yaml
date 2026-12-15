@@ -3,6 +3,14 @@ kind: HTTPRoute
 metadata:
   name: navidrome
   namespace: mediaserver
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Navidrome
+    gethomepage.dev/description: Music streaming
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: navidrome.png
+    gethomepage.dev/siteMonitor: https://navidrome.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main

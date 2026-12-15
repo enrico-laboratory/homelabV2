@@ -3,6 +3,14 @@ kind: HTTPRoute
 metadata:
   name: transmission
   namespace: mediaserver
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Transmission
+    gethomepage.dev/description: Torrent client
+    gethomepage.dev/group: Downloads
+    gethomepage.dev/icon: transmission.png
+    gethomepage.dev/siteMonitor: https://transmission.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main

@@ -3,6 +3,14 @@ kind: HTTPRoute
 metadata:
   name: calibreweb
   namespace: mediaserver
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Calibre-Web
+    gethomepage.dev/description: Ebook library
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: calibre-web.png
+    gethomepage.dev/siteMonitor: https://calibreweb.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main

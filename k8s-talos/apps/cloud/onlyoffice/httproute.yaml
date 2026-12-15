@@ -3,6 +3,14 @@ kind: HTTPRoute
 metadata:
   name: onlyoffice
   namespace: cloud
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: OnlyOffice
+    gethomepage.dev/description: Document server for Nextcloud
+    gethomepage.dev/group: Cloud & notes
+    gethomepage.dev/icon: onlyoffice.png
+    gethomepage.dev/siteMonitor: https://onlyoffice.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main

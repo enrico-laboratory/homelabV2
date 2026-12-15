@@ -4,6 +4,14 @@ kind: HTTPRoute
 metadata:
   name: hubble-ui
   namespace: kube-system
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Hubble
+    gethomepage.dev/description: Cluster network flows
+    gethomepage.dev/group: Monitoring
+    gethomepage.dev/icon: cilium.png
+    gethomepage.dev/siteMonitor: https://hubble.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
     - name: main

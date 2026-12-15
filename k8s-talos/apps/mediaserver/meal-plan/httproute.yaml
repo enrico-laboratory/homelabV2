@@ -3,6 +3,14 @@ kind: HTTPRoute
 metadata:
   name: meal-plan
   namespace: mediaserver
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Meal Plan
+    gethomepage.dev/description: Weekly meal plan
+    gethomepage.dev/group: Personal
+    gethomepage.dev/icon: mdi-food-variant
+    gethomepage.dev/siteMonitor: https://personal.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main

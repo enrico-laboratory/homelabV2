@@ -3,6 +3,14 @@ kind: HTTPRoute
 metadata:
   name: radarr
   namespace: mediaserver
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Radarr
+    gethomepage.dev/description: Films
+    gethomepage.dev/group: Downloads
+    gethomepage.dev/icon: radarr.png
+    gethomepage.dev/siteMonitor: https://radarr.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main

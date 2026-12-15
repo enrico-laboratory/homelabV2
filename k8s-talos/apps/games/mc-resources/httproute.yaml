@@ -3,6 +3,14 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mc-resources
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: mc-resources
+    gethomepage.dev/description: Minecraft screenshot catalogue
+    gethomepage.dev/group: Personal
+    gethomepage.dev/icon: minecraft.png
+    gethomepage.dev/siteMonitor: https://mc-resources.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main
