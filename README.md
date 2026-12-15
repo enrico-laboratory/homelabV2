@@ -27,6 +27,10 @@ homelabV2/
 └── CLAUDE.md                      # Development guidelines
 ```
 
+## Dashboard
+
+`https://home.enricoruggieri.com` (LAN only) links to every web UI with an up/down status. It is [Homepage](https://gethomepage.dev) on `ops`, built from the annotations on the HTTPRoutes in `k8s-talos/` and the `homepage.*` labels of the compose apps. `scripts/check_dashboard.py` (run on every push) fails when an app has no entry.
+
 ## Talos Cluster
 
 A Talos Linux cluster on Proxmox (1 control plane `talos-121`, 2 workers `talos-131/132`, GPU worker `talos-133`), fully provisioned by `talos_tf/`:

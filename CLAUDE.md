@@ -83,6 +83,14 @@ kind: HTTPRoute
 metadata:
   name: <app>
   namespace: <namespace>
+  annotations:                                  # dashboard tile, see "Dashboard"
+    gethomepage.dev/enabled: "true"             # "false" when there is no web UI
+    gethomepage.dev/name: <App>
+    gethomepage.dev/description: <a few words>
+    gethomepage.dev/group: <group>
+    gethomepage.dev/icon: <app>.png
+    gethomepage.dev/siteMonitor: https://<app>.enricoruggieri.com
+    gethomepage.dev/external: "true"
 spec:
   parentRefs:
   - name: main
@@ -97,6 +105,18 @@ spec:
 ```
 
 Long requests (uploads, websockets with long idle) need `rules[].timeouts.request` (Nextcloud and OnlyOffice use `3600s`). A new hostname must also be added to `talos_hostnames` in `ansible/playbooks/compose_apps.yaml`, then `make compose_apps`, so Traefik passes it through.
+
+### Dashboard (Homepage)
+
+`https://home.enricoruggieri.com` (LAN only, no login) lists every web UI. Homepage runs on `ops` (compose stack `homepage`, templates in `ansible/playbooks/roles/compose_apps/templates/homepage/`) and builds the tiles from where each app is defined:
+
+- **Cluster apps**: `gethomepage.dev/*` annotations on the HTTPRoute, live as soon as Flux applies them. `external: "true"` hides the pod status (Homepage's token cannot read pods). Leave out `siteMonitor` for apps that are normally scaled to 0 (ComfyUI).
+- **Containers on ops**: `homepage.*` labels in the compose template, live after `make compose_apps` (it recreates that stack).
+- **Anything else** (Proxmox, TrueNAS): `config/services.yaml.j2`, live after `make compose_apps`.
+
+Groups and their order are the `layout` in `config/settings.yaml.j2`. Icons are names from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) or `mdi-*`. `scripts/check_dashboard.py` (needs PyYAML; also run by GitHub Actions on every push) fails when an entry is missing. Docker labels are read through `docker-socket-proxy`, which must never be published: the Docker API exposes the containers' environment.
+
+Homepage reads the cluster with the ServiceAccount in `k8s-talos/infrastructure/homepage` (HTTPRoutes and Gateways only). After a cluster rebuild, copy the new `token` and `ca.crt` (base64, as is) of Secret `homepage/homepage-token` to `homepage_k8s_token` and `homepage_k8s_ca` in `ansible/inventories/group_vars/all/vars.sops.yaml`, then `make compose_apps`.
 
 ### NAS & Storage Management
 
@@ -235,3 +255,4 @@ Renovate (`renovate.json`, run by `.github/workflows/renovate.yaml` at 01:30 UTC
 - **Never use `kubectl` to create resources** — let Flux manage everything from `k8s-talos/`. Only use kubectl for testing/debugging, never for persistent state changes.
 - **SOPS Encryption**: Always use `sops --encrypt --in-place`; never manually encrypt or bypass this workflow. The regex comes from `.sops.yaml`. Details in "SOPS + Age Key Management".
 - Every time a new application is added in Kubernetes, update the "Talos Cluster" section of README.md.
+- **Keep the dashboard current**: every time a web UI is added, removed, renamed or moved, update its dashboard entry in the same commit: annotations on the HTTPRoute, `homepage.*` labels for containers on ops, `homepage/config/services.yaml.j2` for everything else. An endpoint without a web UI gets `gethomepage.dev/enabled: "false"`. Run `scripts/check_dashboard.py` before landing.
