@@ -1,0 +1,23 @@
+# Root disks of the hosts (ops, nas, pve). ZFS pools have their own rules in nas-storage.yml.
+# ops is the tight one (27 GB, Docker images): a Home Assistant update alone needs about 2.5 GB.
+# To free space there: docker builder prune -a, then remove old images (docker image ls).
+groups:
+  - name: host-disk
+    rules:
+      - alert: HostDiskFillingUp
+        expr: |
+          node_filesystem_avail_bytes{job="all_nodes", mountpoint="/", fstype="ext4"}
+            / node_filesystem_size_bytes{job="all_nodes", mountpoint="/", fstype="ext4"} < 0.15
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "Root disk of {{ $labels.instance }} has only {{ $value | humanizePercentage }} free"
+
+      - alert: HostDiskAlmostFull
+        expr: |
+          node_filesystem_avail_bytes{job="all_nodes", mountpoint="/", fstype="ext4"}
+            / node_filesystem_size_bytes{job="all_nodes", mountpoint="/", fstype="ext4"} < 0.07
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Root disk of {{ $labels.instance }} is almost full: {{ $value | humanizePercentage }} free"
