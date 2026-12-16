@@ -1,0 +1,14 @@
+# score-catalogue data (SQLite: statuses and notes): on the retained class and never pruned by Flux.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: score-catalogue-data
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: proxmox-zfs-nvme-retain

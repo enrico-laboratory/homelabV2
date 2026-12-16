@@ -1,0 +1,72 @@
+# What is transcribed and what is not (~/repos/score-catalogue): SQLite on the PVC, so one replica.
+# Release: bump the tag (see the score-catalogue README, "Release").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: score-catalogue
+  labels:
+    app: score-catalogue
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # RWO volume and one SQLite writer
+  selector:
+    matchLabels:
+      app: score-catalogue
+  template:
+    metadata:
+      labels:
+        app: score-catalogue
+    spec:
+      imagePullSecrets:
+      - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: score-catalogue
+        image: ghcr.io/enrico-laboratory/score-catalogue:v0.1.0
+        ports:
+        - containerPort: 8080
+        env:
+        # Nextcloud user with only the two folders, shared read-only by admin.
+        - name: DAV_URL
+          value: https://nextcloud.enricoruggieri.com/remote.php/dav/files/catalogue
+        - name: DAV_USER
+          value: catalogue
+        - name: DAV_PASSWORD
+          valueFrom:
+            secretKeyRef: {name: score-catalogue, key: DAV_PASSWORD}
+        - name: FACSIMILES
+          value: Facsimili
+        - name: TRANSCRIPTIONS
+          value: Trascrizioni
+        - name: NEXTCLOUD_URL
+          value: https://nextcloud.enricoruggieri.com
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        livenessProbe:
+          httpGet: {path: /healthz, port: 8080}
+          periodSeconds: 20
+        readinessProbe:
+          httpGet: {path: /healthz, port: 8080}
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: 32Mi
+            cpu: 20m
+          limits:
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: score-catalogue-data

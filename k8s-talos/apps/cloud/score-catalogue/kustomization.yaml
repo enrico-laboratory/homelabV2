@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cloud
+components:
+- ../../../components/pvc-backup
+resources:
+- pvc.yaml
+- deployment.yaml
+- service.yaml
+- httproute.yaml
+- cronjob-backup.yaml
+- sops_secret.yaml
+- sops_pull_secret.yaml
+- sops_backup_secret.yaml

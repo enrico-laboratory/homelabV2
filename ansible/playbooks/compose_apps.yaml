@@ -125,6 +125,7 @@
           - radarr.enricoruggieri.com
           - sonarr.enricoruggieri.com
           - transmission.enricoruggieri.com
+          - trascrizioni.enricoruggieri.com
           - webui.enricoruggieri.com
         host_services:
           - { "name": "netalertx", "port": 20211 }

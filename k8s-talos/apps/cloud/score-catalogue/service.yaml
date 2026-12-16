@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: score-catalogue
+spec:
+  selector:
+    app: score-catalogue
+  ports:
+  - port: 8080
+    targetPort: 8080
