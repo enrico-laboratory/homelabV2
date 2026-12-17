@@ -15,6 +15,7 @@
   register: ops_backup_restic_installed
   changed_when: false
   failed_when: false
+  check_mode: false   # read-only; the install step below needs its result in --check runs too
 
 - name: Install restic {{ ops_backup_restic_version }}
   when: ops_backup_restic_installed.rc != 0 or ('restic ' ~ ops_backup_restic_version ~ ' ') not in ops_backup_restic_installed.stdout
@@ -92,3 +93,4 @@
     name: ops-backup.timer
     enabled: true
     state: started
+  ignore_errors: "{{ ansible_check_mode }}"   # in --check the unit file was never written
