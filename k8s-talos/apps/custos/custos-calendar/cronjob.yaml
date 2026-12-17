@@ -15,7 +15,7 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
+      backoffLimit: 2 # a retry rides out a short blip (API timeout, DNS) instead of alerting
       activeDeadlineSeconds: 600
       template:
         spec:
