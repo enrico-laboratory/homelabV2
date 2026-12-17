@@ -1,0 +1,19 @@
+groups:
+  - name: backups
+    rules:
+      # ops-backup: nightly restic of /opt/docker/compose to truenas-backup (role ops_backup, timer 06:15).
+      - alert: OpsBackupFailed
+        expr: ops_backup_last_run_success == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "ops-backup failed on {{ $labels.instance }} (journalctl -u ops-backup)"
+
+      - alert: OpsBackupStale
+        expr: |
+          time() - ops_backup_last_success_timestamp_seconds > 36 * 3600
+          or absent(ops_backup_last_success_timestamp_seconds)
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "No successful ops-backup (Home Assistant, Zigbee2MQTT...) in the last 36 hours"
