@@ -24,7 +24,7 @@ spec:
         effect: "NoSchedule"
       containers:
       - name: machine-learning
-        image: ghcr.io/immich-app/immich-machine-learning:v3.4.2-cuda
+        image: ghcr.io/immich-app/immich-machine-learning:v3.4.3-cuda
         ports:
         - containerPort: 3003
         env:

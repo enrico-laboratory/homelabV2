@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
       - name: server
-        image: ghcr.io/immich-app/immich-server:v3.4.2
+        image: ghcr.io/immich-app/immich-server:v3.4.3
         ports:
         - containerPort: 2283
         env:
