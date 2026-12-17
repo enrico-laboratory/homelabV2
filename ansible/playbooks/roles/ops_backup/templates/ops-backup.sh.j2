@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Nightly restic backup of {{ ops_backup_source }} to truenas-backup (role ops_backup).
+# Metrics for the ops Prometheus: {{ ops_backup_textfile }}
+# (alerts in monitor-stack/prometheus/rules/backups.yml).
+set -euo pipefail
+
+export PATH="/usr/local/bin:$PATH"
+export RESTIC_REPOSITORY="{{ ops_backup_repo }}"
+export RESTIC_PASSWORD_FILE="{{ ops_backup_config_dir }}/restic-password"
+export RESTIC_CACHE_DIR="/var/cache/restic"
+
+TEXTFILE="{{ ops_backup_textfile }}"
+success=0
+size=0
+# Keep the previous success time when this run fails, so the staleness alert is right.
+last_success=$(awk '/^ops_backup_last_success_timestamp_seconds /{print $2}' "$TEXTFILE" 2>/dev/null || true)
+last_success=${last_success:-0}
+
+write_metrics() {
+  local tmp="${TEXTFILE}.$$"
+  cat >"$tmp" <<METRICS
+# HELP ops_backup_last_run_success 1 if the last ops-backup run succeeded.
+# TYPE ops_backup_last_run_success gauge
+ops_backup_last_run_success ${success}
+# HELP ops_backup_last_run_timestamp_seconds When ops-backup last ran.
+# TYPE ops_backup_last_run_timestamp_seconds gauge
+ops_backup_last_run_timestamp_seconds $(date +%s)
+# HELP ops_backup_last_success_timestamp_seconds When ops-backup last succeeded.
+# TYPE ops_backup_last_success_timestamp_seconds gauge
+ops_backup_last_success_timestamp_seconds ${last_success}
+# HELP ops_backup_size_bytes Restore size of the latest snapshot.
+# TYPE ops_backup_size_bytes gauge
+ops_backup_size_bytes ${size}
+METRICS
+  mv "$tmp" "$TEXTFILE"
+}
+trap write_metrics EXIT
+
+# The repo lives on an automounted NFS share: touching it mounts it.
+ls "{{ ops_backup_mount }}" >/dev/null
+
+restic cat config >/dev/null 2>&1 || restic init
+
+restic backup "{{ ops_backup_source }}" --host ops --one-file-system \
+{% for e in ops_backup_excludes %}
+  --exclude '{{ e }}' \
+{% endfor %}
+  ;
+
+restic forget --host ops {{ ops_backup_retention }} --prune
+
+# Weekly integrity check of the repository structure (not all data).
+if [ "$(date +%u)" = 7 ]; then
+  restic check
+fi
+
+size=$(restic stats latest --host ops --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["total_size"])')
+success=1
+last_success=$(date +%s)

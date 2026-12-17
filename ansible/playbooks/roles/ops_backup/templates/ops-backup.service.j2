@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=restic backup of {{ ops_backup_source }} to truenas-backup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ops-backup
+Nice=10
+IOSchedulingClass=idle

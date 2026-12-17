@@ -1,0 +1,20 @@
+# Nightly restic backup of ops's compose data (/opt/docker/compose: Home Assistant,
+# Zigbee2MQTT, Mosquitto, Traefik certs, Tailscale state...) to truenas-backup.
+# Upstream binary, not the apt package: Ubuntu 22.04 ships restic 0.12 (2021). Same version as the
+# k8s restic jobs (restic/restic image); bump both together, with the checksum from the release's SHA256SUMS.
+ops_backup_restic_version: "0.18.0"
+ops_backup_restic_sha256: "98f6dd8bf5b59058d04bfd8dab58e196cc2a680666ccee90275a3b722374438e"   # linux_amd64.bz2
+ops_backup_source: "/opt/docker/compose"
+ops_backup_nfs_src: "truenas-backup.enricoruggieri.com:/mnt/backup-pool-2/ops"
+ops_backup_mount: "/mnt/backup-ops"
+ops_backup_repo: "{{ ops_backup_mount }}/restic"
+ops_backup_config_dir: "/root/.config/ops-backup"
+ops_backup_time: "06:15"   # after Home Assistant's own backup (~04:50), outside truenas's 03:05-05:30 restic window
+ops_backup_retention: "--keep-daily 7 --keep-weekly 4 --keep-monthly 6"   # same as the k8s restic jobs
+ops_backup_excludes:
+  - "/opt/docker/compose/ha/homeassistant/config/home-assistant_v2.db*"   # live DB; HA's own backup tar has a consistent copy
+  - "/opt/docker/compose/ha/homeassistant/config/backups/migration_*"     # one-off, already superseded
+  - "*.log"
+  - "*.log.[0-9]*"
+  - ".cache"
+ops_backup_textfile: "/var/lib/node_exporter/ops_backup.prom"

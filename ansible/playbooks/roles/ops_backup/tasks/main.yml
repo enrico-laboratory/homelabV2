@@ -1,0 +1,94 @@
+- name: Install the NFS client and bzip2
+  ansible.builtin.apt:
+    name: [nfs-common, bzip2]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Remove the old apt restic, so /usr/bin/restic never shadows the pinned one
+  ansible.builtin.apt:
+    name: restic
+    state: absent
+
+- name: Check the installed restic version
+  ansible.builtin.command: /usr/local/bin/restic version
+  register: ops_backup_restic_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install restic {{ ops_backup_restic_version }}
+  when: ops_backup_restic_installed.rc != 0 or ('restic ' ~ ops_backup_restic_version ~ ' ') not in ops_backup_restic_installed.stdout
+  block:
+    - name: Download restic {{ ops_backup_restic_version }}
+      ansible.builtin.get_url:
+        url: "https://github.com/restic/restic/releases/download/v{{ ops_backup_restic_version }}/restic_{{ ops_backup_restic_version }}_linux_amd64.bz2"
+        dest: "/tmp/restic_{{ ops_backup_restic_version }}.bz2"
+        checksum: "sha256:{{ ops_backup_restic_sha256 }}"
+        mode: "0600"
+
+    - name: Unpack restic to /usr/local/bin
+      ansible.builtin.shell: >-
+        bzip2 -dc /tmp/restic_{{ ops_backup_restic_version }}.bz2 > /usr/local/bin/restic.new &&
+        chmod 0755 /usr/local/bin/restic.new && mv /usr/local/bin/restic.new /usr/local/bin/restic &&
+        rm -f /tmp/restic_{{ ops_backup_restic_version }}.bz2
+      changed_when: true
+
+# Automount: ops boots (and keeps routing) even when truenas-backup is down.
+- name: Mount the backup dataset from truenas-backup
+  ansible.builtin.include_role:
+    name: nfs_mount
+  vars:
+    owner: root
+    nfs_mounts:
+      - path: "{{ ops_backup_mount }}"
+        src: "{{ ops_backup_nfs_src }}"
+        opts: "nfs4,_netdev,noauto,x-systemd.automount,x-systemd.mount-timeout=30"
+
+- name: Create the config directory
+  ansible.builtin.file:
+    path: "{{ ops_backup_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the restic password
+  ansible.builtin.copy:
+    content: "{{ ops_backup_restic_password }}"
+    dest: "{{ ops_backup_config_dir }}/restic-password"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Make sure the node_exporter textfile directory exists
+  ansible.builtin.file:
+    path: "{{ ops_backup_textfile | dirname }}"
+    state: directory
+
+- name: Install the backup script
+  ansible.builtin.template:
+    src: ops-backup.sh.j2
+    dest: /usr/local/bin/ops-backup
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the systemd service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [ops-backup.service, ops-backup.timer]
+  notify: Reload systemd
+
+- name: Apply the unit changes before enabling the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the timer
+  ansible.builtin.systemd:
+    name: ops-backup.timer
+    enabled: true
+    state: started

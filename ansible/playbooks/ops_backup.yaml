@@ -1,0 +1,7 @@
+# Nightly restic backup of ops's compose data to truenas-backup (role ops_backup).
+# Needs the "ops" dataset/export on truenas-backup (make truenas_config).
+- name: ops backup
+  hosts: ops
+  become: true
+  roles:
+    - ops_backup

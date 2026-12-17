@@ -16,6 +16,8 @@ dns_config:     ; $(MAKE) run play=dns_2_config
 cronjob:        ; $(MAKE) run play=cronjob
 update_hosts:   ; $(MAKE) run play=update_hosts
 ops:            ; $(MAKE) run play=ops
+# nightly restic of /opt/docker/compose (Home Assistant, Zigbee2MQTT...) to truenas-backup
+ops_backup:     ; $(MAKE) run play=ops_backup
 # ops as router; parallel mode by default, cutover: make router args="-e router_cutover=true"
 router:         ; $(MAKE) run play=router
 compose_apps:   ; $(MAKE) run play=compose_apps
