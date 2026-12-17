@@ -62,7 +62,8 @@ variable "nodes" {
     "talos-121" = { role = "controlplane", vm_id = 121, cpu = 2, memory = 4096, disk_size = 32 }
     # 14 GB (was 10): room for one always-on Minecraft play server per worker; host keeps ~6 GB free
     "talos-131" = { role = "worker", vm_id = 131, cpu = 4, memory = 14336, disk_size = 48 }
-    "talos-132" = { role = "worker", vm_id = 132, cpu = 4, memory = 14336, disk_size = 48 }
+    # 6 vCPU (was 4): its pods reserved 98% of 4 vCPUs; the host CPU averages under 10%
+    "talos-132" = { role = "worker", vm_id = 132, cpu = 6, memory = 14336, disk_size = 48 }
     # replaces k3s-113 (6 vCPU; 16 GB, was 20: models live in VRAM); gets the RTX 3060 that win-11 used to have
     "talos-133" = { role = "worker", vm_id = 133, cpu = 6, memory = 16384, disk_size = 64, gpu = true }
   }
