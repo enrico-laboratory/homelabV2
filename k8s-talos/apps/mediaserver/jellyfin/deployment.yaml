@@ -42,6 +42,8 @@ spec:
           name: data
         - mountPath: /config/cache
           name: cache
+        - mountPath: /config/cache/transcodes
+          name: transcodes
         - mountPath: /data/tvshows
           name: tv-shows
           readOnly: false
@@ -60,11 +62,16 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: jellyfin-pvc-data
-      # Transcodes and image cache: disposable. emptyDir puts them on the node disk
-      # (pool vmimages), off kube-pool: transcoding there stalled every PVC.
       - name: cache
-        emptyDir:
-          sizeLimit: 10Gi
+        persistentVolumeClaim:
+          claimName: jellyfin-pvc-cache
+      # Transcode segments (Jellyfin's default path, inside the cache) on the NAS: on kube-pool
+      # they saturated the one SSD behind every PVC, on the node disk they could fill it.
+      # The dataset has a 20G refquota, so a runaway transcode only stops Jellyfin.
+      - name: transcodes
+        nfs:
+          server: nas.enricoruggieri.com
+          path: /tank-fast/jellyfin-transcodes
       - name: tv-shows
         nfs:
           server: nas.enricoruggieri.com

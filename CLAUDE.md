@@ -141,6 +141,7 @@ Homepage reads the cluster with the ServiceAccount in `k8s-talos/infrastructure/
   - `ollama-models/`: LLM model cache
   - Other app-specific datasets
 - `tank-fast/`: Faster NVMe pool for latency-sensitive workloads
+  - `jellyfin-transcodes/`: Jellyfin's transcode segments (NFS at `/config/cache/transcodes`), disposable: 20G refquota, no snapshots, not replicated. Keeps transcoding off `kube-pool` and the node disks
 - `fast-pool1/`: Legacy fast storage (being phased out)
 
 **Block storage in Kubernetes**: Proxmox CSI on the `kubedata` ZFS pool (`kube-pool`), StorageClasses `proxmox-zfs-nvme` (default) and `proxmox-zfs-kubedata-ext4`; WaitForFirstConsumer, volume expansion allowed.
