@@ -3,7 +3,7 @@
 Description=Nightly restic backup of {{ ops_backup_source }}
 
 [Timer]
-OnCalendar=*-*-* {{ ops_backup_time }}:00
+OnCalendar=*-*-* {{ ops_backup_time }}:00 Europe/Amsterdam
 Persistent=true
 RandomizedDelaySec=5m
 
