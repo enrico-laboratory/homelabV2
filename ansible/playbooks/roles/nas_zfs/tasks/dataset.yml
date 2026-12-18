@@ -25,6 +25,16 @@
     (dataset_check.ansible_facts.ansible_zfs_datasets[0].type == 'filesystem')
   notify: "Update NFS exports"
 
+# Optional owner/group (numeric ids allowed) of the dataset root: a new dataset is root-owned, which
+# all_squash clients (uid 1000) cannot write to.
+- name: Set Dataset Root Owner
+  ansible.builtin.file:
+    path: "/{{ zfs_dataset.pool }}/{{ zfs_dataset.name }}"
+    state: directory
+    owner: "{{ zfs_dataset.owner }}"
+    group: "{{ zfs_dataset.group | default(zfs_dataset.owner) }}"
+  when: zfs_dataset.owner is defined
+
 - name: Manage Volume Dataset (ZVOL)
   community.general.zfs:
     name: "{{ zfs_dataset.pool }}/{{ zfs_dataset.name }}"

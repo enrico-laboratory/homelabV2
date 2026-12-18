@@ -25,6 +25,15 @@
         nfs:
           enabled: true
           options: "sync,wdelay,nohide,no_subtree_check,mountpoint,rw=@192.168.100.0/24,insecure,no_root_squash"
+      # Jellyfin transcode segments (mounted at /config/cache/transcodes): disposable, so no snapshots and no
+      # replication, and capped so a runaway transcode only stops Jellyfin. Owned by 1000 for all_squash.
+      - name: "jellyfin-transcodes"
+        pool: "tank-fast"
+        refquota: "20G"
+        owner: "1000"
+        group: "1000"
+        snapshot:
+          enabled: false
       - name: "media"
         pool: "tank-data"
         nfs:
