@@ -156,6 +156,7 @@ services:
       - alloy-docker
     environment:
       - CONTAINERS=1
+      - NETWORKS=1   # discovery.docker reads the container networks
       - POST=0
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
