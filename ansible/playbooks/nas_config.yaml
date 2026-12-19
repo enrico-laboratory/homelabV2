@@ -80,8 +80,10 @@
         nfs:
           enabled: true
           options: "sync,wdelay,nohide,no_subtree_check,mountpoint,rw=@192.168.100.0/24,insecure,no_root_squash"
+      # ollama's models (OLLAMA_MODELS=/models): written once per pull, then only read. refquota caps pulls.
       - name: "ollama-models"
         pool: "tank-fast"
+        refquota: "150G"
         nfs:
           enabled: true
           options: "sync,wdelay,nohide,no_subtree_check,mountpoint,rw=@192.168.100.0/24,insecure,no_root_squash"
