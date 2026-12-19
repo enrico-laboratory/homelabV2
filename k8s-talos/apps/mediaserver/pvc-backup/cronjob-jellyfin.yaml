@@ -24,6 +24,11 @@ spec:
                   labelSelector:
                     matchLabels:
                       app: jellyfin
+          # Jellyfin runs on the GPU node (talos-133, tainted).
+          tolerations:
+            - key: nvidia.com/gpu
+              operator: Exists
+              effect: NoSchedule
           containers:
             - name: backup
               image: restic/restic:0.18.0

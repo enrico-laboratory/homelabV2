@@ -18,14 +18,23 @@ spec:
       labels:
         app: jellyfin
     spec:
+      # Transcodes on the RTX 3060 (NVENC/NVDEC, settings in encoding.xml): one of the four
+      # time-sliced nvidia.com/gpu slots, which puts the pod on talos-133. VRAM is shared
+      # with ollama (keep-alive 15m so it frees memory) and Immich ML.
+      runtimeClassName: nvidia
+      tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
       containers:
       - name: jellyfin
         image: ghcr.io/linuxserver/jellyfin:10.11.11
         resources:
           limits:
             cpu: '2'
+            nvidia.com/gpu: '1'
           requests:
-            cpu: '2'
+            cpu: '1'
         env:
         - name: PUID
           value: '1000'
