@@ -32,6 +32,17 @@ spec:
       storageClass: "proxmox-zfs-kubedata-ext4"
       size: 100Gi
 
+    # The models live on the NAS (tank-fast/ollama-models): a pull wrote ~30 MB/s to kube-pool and
+    # stalled etcd on the same host.
+    volumes:
+      - name: models
+        nfs:
+          server: nas.enricoruggieri.com
+          path: /tank-fast/ollama-models
+    volumeMounts:
+      - name: models
+        mountPath: /models
+
     tolerations:
       - key: "nvidia.com/gpu"
         operator: "Exists"
