@@ -63,8 +63,9 @@ spec:
 
     # OLLAMA_HOST is set by the chart (a duplicate entry fails Flux's server-side apply)
     extraEnv:
+      # Short, so the VRAM is free again soon after a chat: Jellyfin transcodes on the same GPU.
       - name: OLLAMA_KEEP_ALIVE
-        value: "24h"
+        value: "15m"
       - name: OLLAMA_CONTEXT_LENGTH
         value: "64000"
       - name: OLLAMA_FLASH_ATTENTION
