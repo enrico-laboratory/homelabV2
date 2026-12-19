@@ -64,8 +64,9 @@ case "${1:-}" in
     rm -rf /data/play/world /data/creative/world
     if [[ -f "/worlds/$WORLD/world/level.dat" ]]; then
       log "copying $WORLD from the NAS"
-      rsync -a --exclude session.lock "/worlds/$WORLD/world/" /data/play/world/
-      rsync -a /data/play/world/ /data/creative/world/
+      # 10 MB/s: the PVC is on kube-pool, and a full-speed burst there stalls etcd on the same host
+      # (ZFS throttles every pool). creative/ is filled by its own sync init when creative starts.
+      rsync -a --bwlimit=10m --exclude session.lock "/worlds/$WORLD/world/" /data/play/world/
     else
       log "no world on the NAS for $WORLD: the server generates a new one"
     fi

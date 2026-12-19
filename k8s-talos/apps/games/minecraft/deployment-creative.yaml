@@ -34,7 +34,7 @@ spec:
                 app: minecraft
       initContainers:
       - name: sync
-        image: alpine:3.25
+        image: itzg/minecraft-server:2026.11.1-java25 # for rsync; same tag as the server
         command:
         - /bin/sh
         - -ec
@@ -45,8 +45,8 @@ spec:
           echo "sync: play -> creative"
           mkdir -p /data/creative
           rm -rf /data/creative/world.new
-          cp -a /data/play/world /data/creative/world.new
-          rm -f /data/creative/world.new/session.lock
+          # 10 MB/s: a full-speed copy on kube-pool stalls etcd (see world-sync.sh)
+          rsync -a --bwlimit=10m --exclude session.lock /data/play/world/ /data/creative/world.new/
           rm -rf /data/creative/world
           mv /data/creative/world.new /data/creative/world
           chown -R 1000:1000 /data/creative
