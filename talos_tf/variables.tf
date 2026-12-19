@@ -54,8 +54,8 @@ variable "nodes" {
     role      = string # controlplane | worker
     vm_id     = number
     cpu       = number
-    memory    = number # MiB
-    disk_size = number # GiB
+    memory    = number                # MiB
+    disk_size = number                # GiB
     gpu       = optional(bool, false) # passes var.gpu through, uses the NVIDIA schematic, taints the node
   }))
   default = {
@@ -135,4 +135,10 @@ variable "sops_age_key" {
   type        = string
   sensitive   = true
   description = "age private key content so Flux can decrypt SOPS secrets"
+}
+
+variable "machine_logs_endpoint" {
+  type        = string
+  default     = "192.168.100.78:6051"
+  description = "host:port of alloy-talos on ops (TCP, json_lines), the destination of every node's machine logs. Keep in sync with loki_talos_logs_port in ansible/inventories/group_vars/ops/vars.yaml"
 }

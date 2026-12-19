@@ -43,6 +43,14 @@ data "talos_machine_configuration" "this" {
             allowedKubernetesNamespaces = ["system-upgrade"]
           }
         } : {}
+        # machine logs (machined, kubelet, etcd, containerd...) as JSON lines to alloy-talos on ops, which
+        # pushes them to Loki (monitor-stack compose); the pod logs go through the Alloy DaemonSet
+        logging = {
+          destinations = [{
+            endpoint = "tcp://${var.machine_logs_endpoint}/"
+            format   = "json_lines"
+          }]
+        }
         network = {
           interfaces = [{
             deviceSelector = { driver = "virtio_net" }
@@ -126,7 +134,7 @@ data "talos_machine_configuration" "this" {
     each.value.gpu ? [
       yamlencode({
         machine = {
-          kernel = { modules = [for m in ["nvidia", "nvidia_uvm", "nvidia_drm", "nvidia_modeset"] : { name = m }] }
+          kernel  = { modules = [for m in ["nvidia", "nvidia_uvm", "nvidia_drm", "nvidia_modeset"] : { name = m }] }
           sysctls = { "net.core.bpf_jit_harden" = "1" }
         }
       }),
