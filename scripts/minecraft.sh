@@ -10,6 +10,7 @@
 #   minecraft.sh creative on|off         creative server of the active world (needs play on)
 #   minecraft.sh sync                    overwrite the creative world with the play world (one way only)
 #   minecraft.sh backup                  copy the play world to the NAS now
+#   minecraft.sh restore [copy]          put back an earlier copy of the active world (list + prompt if none given)
 #   minecraft.sh worlds                  worlds on the NAS (* = active)
 #   minecraft.sh config [world]          edit a world's server.env on the NAS (default: the active world)
 #   minecraft.sh switch [world]          make a NAS world the active one (list + prompt if no world given)
@@ -142,6 +143,70 @@ backup_now() {
     sleep 5
   done
   die "no result after 10 minutes: kubectl -n $ns logs deploy/$play -c backup"
+}
+
+# Restorable copies of a world: its latest backup (world/), the one before it (.world.next), the copies kept
+# by earlier restores, and the dataset's snapshots (@<name>). One line each: name|path|level.dat time.
+restore_sources() { # <world>
+  ssh "$nas" bash -s -- "$nas_dir" "$1" <<'EOF_NAS'
+set -u
+base="$1"; world="$2"
+cd "$base/$world" 2>/dev/null || exit 0
+for d in world .world.next .restore-* .before-restore-*; do
+  if [ -f "$d/level.dat" ]; then
+    printf '%s|%s|%s\n' "$d" "$base/$world/$d" "$(stat -c %y "$d/level.dat" | cut -d. -f1)"
+  fi
+done
+for s in $(sudo zfs list -H -t snapshot -o name -S creation "${base#/}" | cut -d@ -f2); do
+  p="$base/.zfs/snapshot/$s/$world/world"
+  if sudo test -f "$p/level.dat"; then
+    printf '%s|%s|%s\n' "@$s" "$p" "$(sudo stat -c %y "$p/level.dat" | cut -d. -f1)"
+  fi
+done
+EOF_NAS
+}
+
+# The copy goes into <world>/world on the NAS, the world it replaces into <world>/.before-restore-<date>,
+# and <world>/.restore-requested makes the play pod's seed copy it onto the PVC at the next start (it saves
+# the creative world to <world>/.creative-<date> first: creative restarts from the restored world).
+restore_world() {
+  local copy="${1:-}" world dir sources line name path saved stamp was_on=0 creative_was_on=0
+  world="$(active_world)"
+  dir="$nas_dir/$world"
+  sources="$(restore_sources "$world")"
+  [[ -n "$sources" ]] || die "no copy of $world on the NAS"
+  if [[ -z "$copy" ]]; then
+    echo "copies of $world (Minecraft $(world_version "$world")) on the NAS:"
+    awk -F'|' '{printf "%3d) %-44s %s\n", NR, $1, $3}' <<<"$sources"
+    read -r -p "copy to restore (number or name): " copy
+  fi
+  if [[ "$copy" =~ ^[0-9]+$ ]]; then
+    line="$(sed -n "${copy}p" <<<"$sources")"
+  else
+    line="$(awk -F'|' -v c="$copy" '$1 == c || $1 == "@" c' <<<"$sources" | head -1)"
+  fi
+  [[ -n "$line" ]] || die "no copy '$copy' of $world ('$0 restore' lists them)"
+  IFS='|' read -r name path saved <<<"$line"
+  confirm "Stop the server and restore $world to $name (saved $saved)? The current world is kept on the NAS." \
+    || die "aborted"
+  stamp="$(date +%F-%H%M)"
+  # Set the copy aside before stopping: the server's final copy goes into world/ and rotates .world.next.
+  ssh -n "$nas" "sudo cp -a '$path' '$dir/.restore-$stamp'"
+  [[ "$(replicas "$play")" == "1" ]] && was_on=1
+  [[ "$(replicas "$creative")" == "1" ]] && creative_was_on=1
+  play_off
+  ssh -n "$nas" "set -e; cd '$dir'; if [ -d world ]; then sudo mv world '.before-restore-$stamp'; fi
+    sudo mv '.restore-$stamp' world; sudo install -o 1000 -g 1000 -m 0644 /dev/null .restore-requested"
+  echo "restored $name into $dir/world"
+  echo "the world before the restore: $dir/.before-restore-$stamp ('$0 restore .before-restore-$stamp' to undo)"
+  if [[ "$was_on" == 0 ]]; then
+    echo "the server is off: it loads the restored world at the next '$0 on'"
+    return 0
+  fi
+  play_on
+  k logs "deploy/$play" -c seed | grep -E 'restore requested|creative world saved|copying' \
+    || echo "WARNING: the seed log shows no restore: kubectl -n $ns logs deploy/$play -c seed" >&2
+  if [[ "$creative_was_on" == 1 ]]; then creative_on; fi
 }
 
 worlds() {
@@ -303,11 +368,12 @@ case "${1:-status}" in
     esac ;;
   sync) sync_creative ;;
   backup) backup_now ;;
+  restore) restore_world "${2:-}" ;;
   worlds) worlds ;;
   config) edit_config "${2:-}" ;;
   switch) switch_world "${2:-}" ;;
   new) new_world "${2:-}" "${3:-}" ;;
   delete) delete_world "${2:-}" ;;
   screenshots) screenshots ;;
-  *) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

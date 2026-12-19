@@ -6,7 +6,9 @@
 #   world-sync.sh seed    init: copy the world's settings (<world>/server.env, must set VERSION) into play/
 #                         and creative/ as .server.env, read by the server containers at every start; if
 #                         the PVC holds another world (or none), save that one to the NAS, then copy $WORLD
-#                         from the NAS into play/ and creative/ (no level.dat = new world, generated)
+#                         from the NAS into play/ and creative/ (no level.dat = new world, generated);
+#                         <world>/.restore-requested (minecraft.sh restore) forces that copy for the same
+#                         world, after saving creative/world to <world>/.creative-<date>
 #   world-sync.sh loop    sidecar: copy play/world to the NAS every BACKUP_INTERVAL seconds, and once more
 #                         on SIGTERM (a native sidecar is stopped after the server, which saves on SIGTERM)
 #   world-sync.sh now     one copy now, with save-off/save-on (scripts/minecraft.sh backup)
@@ -56,7 +58,20 @@ case "${1:-}" in
     for d in play creative; do install -m 0644 -o 1000 -g 1000 "$settings" "/data/$d/.server.env"; done
     log "settings of $WORLD: $(grep -cvE '^[[:space:]]*(#|$)' "$settings") lines ($(grep -E '^VERSION=' "$settings"))"
     current="$(cat /data/.world 2>/dev/null || true)"
-    if [[ "$current" == "$WORLD" ]]; then log "world $WORLD already on the PVC"; exit 0; fi
+    restore="/worlds/$WORLD/.restore-requested" # left by scripts/minecraft.sh restore
+    if [[ -f "$restore" ]]; then
+      log "restore requested: replacing the PVC copy of $WORLD with its NAS world"
+      # creative/ is about to be emptied and is never backed up: keep it on the NAS
+      if [[ -f /data/creative/world/level.dat ]]; then
+        kept="/worlds/$WORLD/.creative-$(date +%F-%H%M)"
+        rsync -a --exclude session.lock /data/creative/world/ "$kept/"
+        log "creative world saved to $kept"
+      fi
+      # never save the PVC copy over the world just restored
+      if [[ "$current" == "$WORLD" ]]; then current=""; fi
+    elif [[ "$current" == "$WORLD" ]]; then
+      log "world $WORLD already on the PVC"; exit 0
+    fi
     if [[ -n "$current" ]]; then
       log "PVC holds $current, switching to $WORLD: saving $current first"
       to_nas /data/play/world "$current"
@@ -72,6 +87,7 @@ case "${1:-}" in
     fi
     chown -R 1000:1000 /data/play /data/creative
     echo "$WORLD" > /data/.world
+    rm -f "$restore"
     log "seed done"
     ;;
   loop)
