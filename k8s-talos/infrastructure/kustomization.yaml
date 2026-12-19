@@ -7,6 +7,7 @@ resources:
   - headlamp
   - homepage
   - kyverno
+  - logging
   - monitoring
   - nvidia
   - proxmox-csi
