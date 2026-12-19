@@ -5,10 +5,14 @@ args ?=
 playbooks_path = playbooks
 sops_key_path_env_var = SOPS_AGE_KEY_FILE=$(HOME)/.config/sops/age/keys.txt
 bin_path = $(shell which ansible-playbook)
+# On ops every run logs to /var/log/ansible/<play>.log, shipped to Loki by alloy (compose_apps creates
+# the directory). Elsewhere (the laptop) the directory does not exist and nothing is logged.
+ansible_log_dir ?= /var/log/ansible
+ansible_log_env = $(if $(wildcard $(ansible_log_dir)/.),ANSIBLE_LOG_PATH=$(ansible_log_dir)/$(play).log)
 
 # Generic runner
 run:
-	$(sops_key_path_env_var) \
+	$(sops_key_path_env_var) $(ansible_log_env) \
 	$(bin_path) -i $(ansible_inventory_path)/$(ansible_inventory) $(playbooks_path)/$(play).yaml --private-key ~/.ssh/id_rsa $(ansible_user) $(args)
 	# Convenience wrappers
 sops_test:      ; $(MAKE) run play=sops_test

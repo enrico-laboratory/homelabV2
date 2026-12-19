@@ -16,7 +16,7 @@
         minute: "0"
         hour: "3"
         weekday: "0"
-        job: 'cd {{ homelab_repo_dest }}/ansible && (ansible-playbook -i {{ inventory_path }} {{ playbooks_folder }}/update_hosts.yaml > update_hosts_last_run.log 2>&1 || ansible-playbook -i {{ inventory_path }} {{ playbooks_folder }}/notify_failure.yaml)'
+        job: 'cd {{ homelab_repo_dest }}/ansible && (ANSIBLE_LOG_PATH={{ ansible_log_dir }}/update_hosts.log ansible-playbook -i {{ inventory_path }} {{ playbooks_folder }}/update_hosts.yaml > update_hosts_last_run.log 2>&1 || ANSIBLE_LOG_PATH={{ ansible_log_dir }}/notify_failure.log ansible-playbook -i {{ inventory_path }} {{ playbooks_folder }}/notify_failure.yaml)'
         state: present
         user: "{{ main_user }}"
 
