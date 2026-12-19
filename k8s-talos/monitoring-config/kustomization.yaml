@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - alertmanager-config.yaml
   - cilium-monitors.yaml
+  - prometheusrule-storage-stall.yaml

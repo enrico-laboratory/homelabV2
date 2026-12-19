@@ -1,0 +1,19 @@
+# kube-pool (Proxmox host, one Samsung 860 EVO SATA SSD) holds every Kubernetes PVC. A sustained write
+# burst there fills ZFS's dirty-data limit, shared by all pools on the host, and stalls the Talos node
+# disks too (etcd, see EtcdSlowFsync on the cluster Prometheus). Baseline: median 0.3 MB/s, p99 2.4 MB/s;
+# more than 20 MB/s was only ever the bursts (Jellyfin transcodes, Minecraft world copies, ollama pulls).
+# The disk is matched by serial: update it if the disk is replaced.
+groups:
+  - name: kube-pool
+    rules:
+      - alert: KubePoolWriteBurst
+        expr: |
+          rate(node_disk_written_bytes_total{instance="192.168.100.23:9100"}[2m])
+            * on (instance, device) group_left (model)
+              node_disk_info{instance="192.168.100.23:9100", serial="S3Z9NX0N403808T"}
+            / 1e6 > 20
+        for: 1m # the bursts last minutes: 2m missed one of the ten in 2026-12
+        labels: {severity: warning}
+        annotations:
+          summary: "kube-pool ({{ $labels.device }}) takes {{ $value | printf \"%.0f\" }} MB/s of writes: etcd and the cluster may stall"
+          description: "Find the writer: topk by zd device of node_disk_written_bytes_total on pve, then ls -l /dev/zvol/kube-pool on the host and match the PVC."

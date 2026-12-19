@@ -1,0 +1,26 @@
+# Storage stalls on the Proxmox host. A write burst on kube-pool (one SATA SSD) fills ZFS's dirty-data
+# limit, which is shared by every pool, so etcd's disk on vmimages stalls too: fsyncs of seconds, leader
+# leases lost, controllers and kube-state-metrics restart, failed-Job alerts come back. Lasts seconds,
+# so the chart's etcdHighFsyncDurations (p99 over 10 minutes) never fires. The ops Prometheus alert
+# KubePoolWriteBurst names the cause. Baseline: no fsync over 128 ms in a quiet window.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: storage-stall
+  namespace: monitoring
+spec:
+  groups:
+    - name: storage-stall
+      rules:
+        - alert: EtcdSlowFsync
+          # counted from the histogram, so a stall is seen even when Prometheus itself missed scrapes
+          expr: |
+            sum(increase(etcd_disk_wal_fsync_duration_seconds_bucket{le="+Inf"}[15m]))
+              - sum(increase(etcd_disk_wal_fsync_duration_seconds_bucket{le="1.024"}[15m])) > 0.5
+          labels:
+            severity: warning
+          annotations:
+            summary: "etcd: about {{ $value | printf \"%.0f\" }} WAL fsyncs over 1 s in the last 15 minutes"
+            description: >-
+              Usually a write burst on kube-pool on the Proxmox host (see KubePoolWriteBurst on the ops
+              Prometheus and which zvol writes). Controllers restart when a stall passes ~10 s.
