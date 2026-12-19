@@ -26,7 +26,7 @@ scrape_configs:
 
   - job_name: 'alloy'
     static_configs:
-      - targets: ['alloy:12345']
+      - targets: ['alloy:12345', 'alloy-talos:12345']
 
   # Physical disk SMART, exported from the Proxmox host (the NAS VM only sees virtual disks)
   - job_name: 'smartctl'

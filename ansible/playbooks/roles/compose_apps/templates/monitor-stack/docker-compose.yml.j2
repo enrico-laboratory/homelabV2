@@ -146,6 +146,28 @@ services:
       - loki
       - alloy-docker-proxy
 
+  # Receiver of the Talos machine logs (machined, kubelet, etcd, containerd...): the nodes send JSON
+  # lines over TCP (machine.logging in talos_tf/talos.tf). Its own container because the raw line
+  # receiver is experimental in Alloy: the main agent stays on generally-available components.
+  alloy-talos:
+    image: grafana/alloy:v1.23.0
+    container_name: alloy-talos
+    restart: unless-stopped
+    networks:
+      - main
+    command:
+      - run
+      - --stability.level=experimental
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/talos.alloy
+    volumes:
+      - ./alloy:/etc/alloy:ro
+    ports:
+      - "{{ loki_listen_address }}:{{ loki_talos_logs_port }}:{{ loki_talos_logs_port }}/tcp"
+    depends_on:
+      - loki
+
   # Read-only Docker API for alloy (container list + logs). Never publish its port: the API also
   # returns the environment of the containers, secrets included.
   alloy-docker-proxy:

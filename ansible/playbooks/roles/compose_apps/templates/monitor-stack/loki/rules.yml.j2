@@ -27,6 +27,14 @@ groups:
           node: {{ node }}
         annotations:
           summary: "No logs from {{ node }} for an hour (Alloy DaemonSet, or the push to Loki on ops)"
+      - alert: TalosMachineLogsMissing
+        expr: absent_over_time({source="talos", node="{{ node }}"}[1h])
+        for: 15m
+        labels:
+          severity: warning
+          node: {{ node }}
+        annotations:
+          summary: "No Talos machine logs from {{ node }} for an hour (alloy-talos on ops, or the node's machine.logging)"
 {% endfor %}
       - alert: LogsMissingFromOps
         expr: absent_over_time({host="ops", source="docker"}[1h])

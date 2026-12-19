@@ -1,0 +1,61 @@
+// alloy-talos: Talos machine logs (machine.logging.destinations in talos_tf/talos.tf, json_lines over
+// TCP), pushed to the Loki of this stack. Run with --stability.level=experimental for syslog_format "raw".
+
+logging {
+  level = "warn"
+}
+
+// node and host from the sender address; an unknown sender keeps its IP as node
+loki.relabel "talos" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__syslog_connection_ip_address"]
+    target_label  = "node"
+  }
+{% for node, ip in loki_talos_nodes.items() %}
+  rule {
+    source_labels = ["__syslog_connection_ip_address"]
+    regex         = "{{ ip | regex_escape | replace('\\', '\\\\') }}"
+    target_label  = "node"
+    replacement   = "{{ node }}"
+  }
+{% endfor %}
+  rule {
+    source_labels = ["node"]
+    target_label  = "host"
+  }
+}
+
+loki.source.syslog "talos" {
+  listener {
+    address       = "0.0.0.0:{{ loki_talos_logs_port }}"
+    protocol      = "tcp"
+    syslog_format = "raw"
+    labels        = {source = "talos", cluster = "talos"}
+  }
+  relabel_rules = loki.relabel.talos.rules
+  forward_to    = [loki.process.talos.receiver]
+}
+
+// {"msg": ..., "talos-level": "info", "talos-service": "kubelet", "talos-time": "...", ...}: the whole
+// line stays the log body (extra fields such as error/component), service and level become labels
+loki.process "talos" {
+  stage.json {
+    expressions = {level = "\"talos-level\"", service = "\"talos-service\"", ts = "\"talos-time\""}
+  }
+  stage.labels {
+    values = {level = "", service = ""}
+  }
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339Nano"
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

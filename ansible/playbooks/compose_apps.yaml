@@ -86,6 +86,7 @@
           # "fake" is Loki's tenant when auth is off
           - { "src": "loki/rules.yml", "dest": "loki/rules/fake/rules.yml" }
           - { "src": "alloy/config.alloy", "dest": "alloy/config.alloy" }
+          - { "src": "alloy/talos.alloy", "dest": "alloy/talos.alloy" }
         copy_folder_content:
           name: "prometheus/rules"
           glob: "prometheus/rules/*.yml"

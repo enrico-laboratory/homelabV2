@@ -14,6 +14,12 @@ router_dhcp_reservations: []
 loki_nfs_src: "nas.enricoruggieri.com:/tank-fast/loki"
 loki_data_mount: /mnt/loki
 loki_listen_address: 192.168.100.78   # LAN only: the cluster's Alloy pushes here
-loki_talos_nodes: [talos-121, talos-131, talos-132, talos-133]
+# Talos nodes (talos_tf/variables.tf): log alerts, and alloy-talos names the machine logs by sender IP
+loki_talos_nodes:
+  talos-121: 192.168.100.121
+  talos-131: 192.168.100.131
+  talos-132: 192.168.100.132
+  talos-133: 192.168.100.133
+loki_talos_logs_port: 6051   # Talos machine.logging destination (talos_tf/talos.tf), TCP json_lines
 # Ansible runs on ops log here, one file per playbook (Makefile, cronjob.yaml); alloy ships them to Loki
 ansible_log_dir: /var/log/ansible
