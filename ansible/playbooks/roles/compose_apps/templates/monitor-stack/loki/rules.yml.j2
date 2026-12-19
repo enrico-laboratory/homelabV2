@@ -1,0 +1,37 @@
+# Loki ruler: LogQL alerts, sent to the Alertmanager of the monitor stack (Telegram).
+groups:
+  - name: ansible
+    rules:
+      # A PLAY RECAP line with failed>0 or unreachable>0 (runs on ops: make targets and cron jobs)
+      - alert: AnsibleRunFailed
+        expr: |
+          sum by (playbook) (count_over_time({source="ansible"} |~ `: ok=\d+ .*(unreachable|failed)=[1-9]` [10m])) > 0
+        labels:
+          severity: warning
+        annotations:
+{% raw %}
+          summary: "Ansible run {{ $labels.playbook }} had failed or unreachable hosts"
+          description: 'Grafana Explore: {source="ansible", playbook="{{ $labels.playbook }}"} |= "PLAY RECAP"'
+{% endraw %}
+
+  - name: log-ingestion
+    rules:
+      # Each source must send something within an hour; the window is long because a quiet node can
+      # log very little (the agents themselves log at warn level).
+{% for node in loki_talos_nodes %}
+      - alert: LogsMissingFromNode
+        expr: absent_over_time({cluster="talos", node="{{ node }}"}[1h])
+        for: 15m
+        labels:
+          severity: warning
+          node: {{ node }}
+        annotations:
+          summary: "No logs from {{ node }} for an hour (Alloy DaemonSet, or the push to Loki on ops)"
+{% endfor %}
+      - alert: LogsMissingFromOps
+        expr: absent_over_time({host="ops", source="docker"}[1h])
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No container logs from ops for an hour (alloy or alloy-docker-proxy container)"

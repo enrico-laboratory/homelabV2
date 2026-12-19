@@ -9,3 +9,11 @@ router_wan_interface: enp1s0f0   # first port of the 2-port card, plugged into t
 # No DHCP reservations needed; format if one is added later:
 # - {mac: "aa:bb:cc:dd:ee:ff", name: homeassistant, ip: 192.168.100.50}
 router_dhcp_reservations: []
+
+# Logs (Loki + Alloy in the monitor stack, playbooks/compose_apps.yaml)
+loki_nfs_src: "nas.enricoruggieri.com:/tank-fast/loki"
+loki_data_mount: /mnt/loki
+loki_listen_address: 192.168.100.78   # LAN only: the cluster's Alloy pushes here
+loki_talos_nodes: [talos-121, talos-131, talos-132, talos-133]
+# Ansible runs on ops log here, one file per playbook (Makefile, cronjob.yaml); alloy ships them to Loki
+ansible_log_dir: /var/log/ansible

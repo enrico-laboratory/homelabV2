@@ -3,11 +3,15 @@ volumes:
   alertmanager_data:
   grafana_data:
   gatus_db:
+  alloy_data:
 
 networks:
   main:
     external: true
     name: main
+  # Only alloy may talk to its socket proxy
+  alloy-docker:
+    internal: true
 
 services:
   prometheus:
@@ -92,6 +96,69 @@ services:
       - homepage.href=https://grafana.enricoruggieri.com
       - homepage.siteMonitor=https://grafana.enricoruggieri.com
     restart: unless-stopped
+
+  # Log store. Data on the NAS (NFS dataset tank-fast/loki): ops boots from an eMMC. The push API is
+  # published on the LAN address only, for the Alloy DaemonSet in the cluster; no web UI (query it
+  # from Grafana), so no Traefik route and no dashboard tile.
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: loki
+    restart: unless-stopped
+    networks:
+      - main
+    command:
+      - '-config.file=/etc/loki/loki.yaml'
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - ./loki/rules:/etc/loki/rules:ro
+      # data/ exists only on the NAS: if the NFS mount is missing, loki fails to start instead of
+      # writing to the eMMC under the empty mount point
+      - type: bind
+        source: {{ loki_data_mount }}/data
+        target: /loki
+        bind:
+          create_host_path: false
+    ports:
+      - "{{ loki_listen_address }}:3100:3100"
+
+  # Log agent of ops: containers, journal, Ansible runs -> loki
+  alloy:
+    image: grafana/alloy:v1.23.0
+    container_name: alloy
+    restart: unless-stopped
+    user: "0:0"  # reads the host journal (group systemd-journal) and /var/log/ansible
+    networks:
+      - main
+      - alloy-docker
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy:/etc/alloy:ro
+      - alloy_data:/var/lib/alloy/data
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - {{ ansible_log_dir }}:/var/log/ansible:ro
+    depends_on:
+      - loki
+      - alloy-docker-proxy
+
+  # Read-only Docker API for alloy (container list + logs). Never publish its port: the API also
+  # returns the environment of the containers, secrets included.
+  alloy-docker-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:v0.5.0
+    container_name: alloy-docker-proxy
+    restart: unless-stopped
+    networks:
+      - alloy-docker
+    environment:
+      - CONTAINERS=1
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
   gatus:
     image: twinproduction/gatus:v5.33.0

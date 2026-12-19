@@ -4,6 +4,57 @@
   become: false
   tasks:
 
+    # Loki keeps its data on the NAS (ops boots from an eMMC). The mount is ordered before docker but
+    # not required by it: with the NAS down ops still boots (DNS, router), only loki fails to start.
+    - name: Log storage and Ansible log directory for the monitor stack
+      become: true
+      block:
+        - name: Install the NFS client
+          ansible.builtin.apt:
+            name: nfs-common
+            state: present
+            cache_valid_time: 3600
+
+        - name: Mount the Loki dataset from the NAS
+          ansible.builtin.include_role:
+            name: nfs_mount
+          vars:
+            owner: root
+            nfs_mounts:
+              - path: "{{ loki_data_mount }}"
+                src: "{{ loki_nfs_src }}"
+                opts: "nfsvers=4,_netdev,x-systemd.before=docker.service,x-systemd.mount-timeout=30"
+
+        - name: Create Loki's data folder on the NAS dataset (uid of the loki container)
+          ansible.builtin.file:
+            path: "{{ loki_data_mount }}/data"
+            state: directory
+            owner: "10001"
+            group: "10001"
+            mode: "0750"
+
+        - name: Create the Ansible log directory
+          ansible.builtin.file:
+            path: "{{ ansible_log_dir }}"
+            state: directory
+            owner: "{{ main_user }}"
+            group: "{{ main_user }}"
+            mode: "0755"
+
+        - name: Rotate the Ansible logs (Loki keeps 7 days; the files are only the source)
+          ansible.builtin.copy:
+            dest: /etc/logrotate.d/ansible
+            mode: "0644"
+            content: |
+              {{ ansible_log_dir }}/*.log {
+                  weekly
+                  rotate 4
+                  compress
+                  delaycompress
+                  missingok
+                  notifempty
+              }
+
     - name: Monitoring Stack
       vars:
         deploy: True
@@ -18,6 +69,10 @@
           - { "name": 'grafana/provisioning/dashboards', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
           - { "name": 'netalertx/config/', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
           - { "name": 'netalertx/db/', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
+          - { "name": 'loki', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
+          - { "name": 'loki/rules', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
+          - { "name": 'loki/rules/fake', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
+          - { "name": 'alloy', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
         templates:
           - { "src": "prometheus/prometheus.yml", "dest": "prometheus/prometheus.yml" }
           - { "src": "alertmanager/alertmanager.yml", "dest": "alertmanager/alertmanager.yml" }
@@ -26,6 +81,11 @@
           - { "src": 'grafana/dashboards_provisioning.yml', "dest": 'grafana/provisioning/dashboards/dashboards.yml' }
           - { "src": 'grafana/nas-storage-dashboard.json', "dest": 'grafana/provisioning/dashboards/nas-storage.json' }
           - { "src": 'grafana/kyverno-dashboard.json', "dest": 'grafana/provisioning/dashboards/kyverno.json' }
+          - { "src": 'grafana/logs-dashboard.json', "dest": 'grafana/provisioning/dashboards/logs.json' }
+          - { "src": "loki/loki.yaml", "dest": "loki/loki.yaml" }
+          # "fake" is Loki's tenant when auth is off
+          - { "src": "loki/rules.yml", "dest": "loki/rules/fake/rules.yml" }
+          - { "src": "alloy/config.alloy", "dest": "alloy/config.alloy" }
         copy_folder_content:
           name: "prometheus/rules"
           glob: "prometheus/rules/*.yml"

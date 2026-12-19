@@ -19,6 +19,15 @@ scrape_configs:
     static_configs:
       - targets: ['alertmanager:9093']
 
+  # Log store and log agent of ops (same compose stack)
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['loki:3100']
+
+  - job_name: 'alloy'
+    static_configs:
+      - targets: ['alloy:12345']
+
   # Physical disk SMART, exported from the Proxmox host (the NAS VM only sees virtual disks)
   - job_name: 'smartctl'
     scrape_interval: 60s

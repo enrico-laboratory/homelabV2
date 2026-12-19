@@ -1,0 +1,118 @@
+// Grafana Alloy on ops: container logs, the host journal and the Ansible run logs, pushed to the
+// Loki of this stack. The cluster has its own Alloy DaemonSet (k8s-talos/infrastructure/logging).
+
+logging {
+  level = "warn"
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+  external_labels = {
+    host = "ops",
+  }
+}
+
+// ---- Docker containers, through the read-only socket proxy (never the raw socket) ----
+discovery.docker "ops" {
+  host             = "tcp://alloy-docker-proxy:2375"
+  refresh_interval = "30s"
+}
+
+discovery.relabel "docker" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+}
+
+loki.source.docker "ops" {
+  host          = "tcp://alloy-docker-proxy:2375"
+  targets       = discovery.docker.ops.targets
+  labels        = {source = "docker"}
+  relabel_rules = discovery.relabel.docker.rules
+  forward_to    = [loki.write.local.receiver]
+}
+
+// ---- Host journal: sshd, cron, nftables/router, ops-backup, docker daemon ----
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    target_label  = "syslog_identifier"
+  }
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "ops" {
+  path          = "/var/log/journal"
+  max_age       = "12h"
+  labels        = {source = "journal"}
+  relabel_rules = loki.relabel.journal.rules
+  forward_to    = [loki.write.local.receiver]
+}
+
+// ---- Ansible runs on ops: one log file per playbook ({{ ansible_log_dir }}/<playbook>.log, set by the
+// Makefile and the cron jobs). The label playbook comes from the file name, pid (structured metadata)
+// tells the runs apart. ops runs on UTC, and so do the timestamps Ansible writes.
+local.file_match "ansible" {
+  path_targets = [{"__path__" = "/var/log/ansible/*.log"}]
+  sync_period  = "30s"
+}
+
+discovery.relabel "ansible" {
+  targets = local.file_match.ansible.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/([^/]+)\\.log"
+    target_label  = "playbook"
+  }
+  rule {
+    target_label = "source"
+    replacement  = "ansible"
+  }
+}
+
+loki.source.file "ansible" {
+  targets    = discovery.relabel.ansible.output
+  forward_to = [loki.process.ansible.receiver]
+}
+
+loki.process "ansible" {
+  stage.regex {
+    expression = "^(?P<ts>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2},\\d{3}) p=(?P<pid>\\d+) "
+  }
+  stage.timestamp {
+    source   = "ts"
+    format   = "2006-01-02 15:04:05,000"
+    location = "Etc/UTC"
+  }
+  stage.structured_metadata {
+    values = {pid = ""}
+  }
+  stage.label_drop {
+    values = ["filename"]
+  }
+  forward_to = [loki.write.local.receiver]
+}
