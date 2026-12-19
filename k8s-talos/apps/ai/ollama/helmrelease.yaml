@@ -27,10 +27,10 @@ spec:
       repository: ollama/ollama
       tag: "0.15.0"
 
+    # No PVC: models on the NAS (OLLAMA_MODELS below); /root/.ollama is the chart's emptyDir and
+    # only holds ollama's key, recreated at start.
     persistentVolume:
-      enabled: true
-      storageClass: "proxmox-zfs-kubedata-ext4"
-      size: 100Gi
+      enabled: false
 
     # The models live on the NAS (tank-fast/ollama-models): a pull wrote ~30 MB/s to kube-pool and
     # stalled etcd on the same host.
@@ -77,6 +77,8 @@ spec:
       # Short, so the VRAM is free again soon after a chat: Jellyfin transcodes on the same GPU.
       - name: OLLAMA_KEEP_ALIVE
         value: "15m"
+      - name: OLLAMA_MODELS
+        value: /models
       - name: OLLAMA_CONTEXT_LENGTH
         value: "64000"
       - name: OLLAMA_FLASH_ATTENTION
