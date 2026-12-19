@@ -34,6 +34,18 @@
         group: "1000"
         snapshot:
           enabled: false
+      # Loki's chunks and index (Loki runs on ops, whose eMMC must not take the log writes): 7 days of logs,
+      # disposable, so no snapshots and no replication. The refquota caps it; owned by Loki's container uid.
+      - name: "loki"
+        pool: "tank-fast"
+        refquota: "10G"
+        owner: "10001"
+        group: "10001"
+        nfs:
+          enabled: true
+          options: "sync,wdelay,nohide,no_subtree_check,mountpoint,rw=@192.168.100.0/24,insecure,no_root_squash"
+        snapshot:
+          enabled: false
       - name: "media"
         pool: "tank-data"
         nfs:
