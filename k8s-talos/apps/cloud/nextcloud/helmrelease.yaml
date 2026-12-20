@@ -41,6 +41,18 @@ spec:
         secretName: nextcloud-admin-credentials
         usernameKey: nextcloud-username
         passwordKey: nextcloud-password
+        # smtpHostKey/smtpUsernameKey/smtpPasswordKey keep the chart defaults:
+        # smtp-host, smtp-username, smtp-password in the same secret
+      # Outgoing mail (calendar invitations, reminders, shares) through Purelymail as info@.
+      # Host, user and password come from existingSecret; the pod does not start without them.
+      mail:
+        enabled: true
+        fromAddress: info
+        domain: enricoruggieri.com
+        smtp:
+          secure: ssl
+          port: 465
+          authtype: LOGIN
       configs:
         z_custom.config.php: |
           <?php
