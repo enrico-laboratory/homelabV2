@@ -122,14 +122,15 @@ spec:
       enabled: true
       type: sidecar
 
-    # At every start (idempotent): cron background-job mode, and the Calendar and Contacts
-    # web apps (CalDAV/CardDAV are in core `dav`; these are the browser views of them).
+    # At every start (idempotent): cron background-job mode, the Calendar and Contacts
+    # web apps (CalDAV/CardDAV are in core `dav`; these are the browser views of them), and
+    # calendar subscriptions (webcal, e.g. the baby calendar) refreshed hourly, not weekly.
     # Must be top-level: the chart ignores nextcloud.lifecycle.
     lifecycle:
       postStartCommand:
         - "/bin/sh"
         - "-c"
-        - "su -s /bin/sh www-data -c 'cd /var/www/html; php occ background:cron; for a in calendar contacts; do php occ app:install $a || php occ app:enable $a; done' || true"
+        - "su -s /bin/sh www-data -c 'cd /var/www/html; php occ background:cron; for a in calendar contacts; do php occ app:install $a || php occ app:enable $a; done; php occ config:app:set dav calendarSubscriptionRefreshRate --value PT1H' || true"
 
     ingress:
       enabled: false
