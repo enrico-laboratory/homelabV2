@@ -6,22 +6,19 @@ variable "purelymail_ownership" {
   type        = map(string)
 }
 
-# MX, SPF and DMARC of the root domain are created only at the cutover from Google Workspace,
-# after the Google MX records and the old SPF were removed by hand in Cloudflare (two SPF
-# records would be invalid). Until then the root has only the ownership TXT and DKIM.
-variable "mail_cutover" {
-  type    = bool
-  default = false
-}
-
+# The root domain moves from Google Workspace in two steps. Now (Purelymail only adds a
+# domain whose DNS check passes): Purelymail's MX at priority 50 next to Google's MX
+# records (1-10, made by hand in Cloudflare, not in Terraform), so Google keeps receiving;
+# one SPF for both providers, so Google-sent mail passes SPF and Purelymail's DMARC
+# (p=reject). Cutover: delete Google's MX by hand, then drop _spf.google.com from the SPF.
 locals {
   zone = "enricoruggieri.com"
   purelymail_domains = {
     # custos sends sign-in links and invitations from noreply@ (custos D195). Not on
     # custos.enricoruggieri.com itself: that name is a CNAME (ops, later the tunnel).
-    custos = { fqdn = "mail.custos.${local.zone}", mx_spf = true }
-    # info@enricoruggieri.com, moving from Google Workspace
-    root = { fqdn = local.zone, mx_spf = var.mail_cutover }
+    custos = { fqdn = "mail.custos.${local.zone}", mx_spf = true, spf = null }
+    # info@enricoruggieri.com, moving from Google Workspace (see the top of this file)
+    root = { fqdn = local.zone, mx_spf = true, spf = "v=spf1 include:_spf.google.com include:_spf.purelymail.com ~all" }
   }
   purelymail_dkim = merge([
     for k, d in local.purelymail_domains : {
@@ -53,9 +50,8 @@ resource "cloudflare_record" "purelymail_dkim" {
   proxied  = false
 }
 
-# Purelymail's DMARC policy is p=reject: on a domain whose mail still leaves through
-# another provider (the root before the cutover: Google, no aligned DKIM, not in the SPF)
-# it would get that mail rejected. So DMARC follows the MX/SPF switch.
+# Purelymail's DMARC policy is p=reject: every provider that sends for the domain must be
+# in its SPF (or sign with aligned DKIM), or its mail is rejected.
 resource "cloudflare_record" "purelymail_dmarc" {
   for_each = local.purelymail_mx_spf
   zone_id  = var.cloudflare_zone_id
@@ -82,6 +78,13 @@ resource "cloudflare_record" "spf" {
   zone_id  = var.cloudflare_zone_id
   name     = each.value.fqdn
   type     = "TXT"
-  content  = "v=spf1 include:_spf.purelymail.com ~all"
+  content  = coalesce(each.value.spf, "v=spf1 include:_spf.purelymail.com ~all")
   ttl      = 300
+}
+
+# The root's SPF was made by hand in Cloudflare (v=spf1 +a +mx +ip4:162.241.216.17 ~all);
+# taken over here so it is changed in place, never doubled. Can be removed once applied.
+import {
+  to = cloudflare_record.spf["root"]
+  id = "${var.cloudflare_zone_id}/062b701379d55a4bcc284c34f0ae0466"
 }
