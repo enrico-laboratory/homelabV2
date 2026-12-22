@@ -105,7 +105,7 @@ spec:
       port: <port>
 ```
 
-Long requests (uploads, websockets with long idle) need `rules[].timeouts.request` (Nextcloud and OnlyOffice use `3600s`). A new hostname must also be added to `talos_hostnames` in `ansible/playbooks/compose_apps.yaml`, then `make compose_apps`, so Traefik passes it through.
+Long requests (uploads, websockets with long idle) need `rules[].timeouts.request` (Nextcloud and OnlyOffice use `3600s`). A new hostname also needs a CNAME to `ops.enricoruggieri.com` in `private_cname` of the encrypted `dns/terraform.tfvars.enc` (then `cd dns && make plan`/`make apply`), and an entry in `talos_hostnames` in `ansible/playbooks/compose_apps.yaml`, then `make compose_apps`, so Traefik passes it through.
 
 ### Dashboard (Homepage)
 
