@@ -21,6 +21,7 @@
   delegate_to: localhost
   become: false
   when: reboot_required.stat.exists and not (update_host_reboot | bool)
+  no_log: true   # the URL contains the bot token
   uri:
     url: "https://api.telegram.org/bot{{ telegram_bot_token }}/sendMessage"
     method: POST

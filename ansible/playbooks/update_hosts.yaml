@@ -16,6 +16,7 @@
         - &telegram_failure
           name: Send Telegram message based on play result
           become: false
+          no_log: true   # the URL contains the bot token
           uri:
             url: "https://api.telegram.org/bot{{ telegram_bot_token }}/sendMessage"
             method: POST

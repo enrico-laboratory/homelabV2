@@ -2,6 +2,7 @@
   delegate_to: localhost
   become: false
   when: update_host_reboot_detached | bool
+  no_log: true   # the URL contains the bot token
   uri:
     url: "https://api.telegram.org/bot{{ telegram_bot_token }}/sendMessage"
     method: POST
@@ -24,6 +25,7 @@
   delegate_to: localhost
   become: false
   when: not (update_host_reboot_detached | bool)
+  no_log: true   # the URL contains the bot token
   uri:
     url: "https://api.telegram.org/bot{{ telegram_bot_token }}/sendMessage"
     method: POST

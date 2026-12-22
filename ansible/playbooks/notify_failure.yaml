@@ -5,6 +5,7 @@
   gather_facts: false
   tasks:
     - name: Send Telegram message
+      no_log: true   # the URL contains the bot token
       uri:
         url: "https://api.telegram.org/bot{{ telegram_bot_token }}/sendMessage"
         method: POST
