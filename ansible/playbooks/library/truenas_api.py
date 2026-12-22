@@ -25,6 +25,8 @@ options:
   key: {type: list, elements: str, description: "collection: fields that identify an item (query filter)"}
   items: {type: list, elements: dict, description: "collection: desired items; optional per-item state: absent"}
   update: {type: bool, default: true, description: "collection: false = only create missing items"}
+  full_update: {type: bool, default: false, description: "collection: update with the whole item, for namespaces
+    whose update call requires every field (alertservice)"}
   data: {type: dict, description: "config: desired settings"}
   job: {type: bool, default: false, description: "create/update calls are middleware jobs"}
   method: {type: str, description: "call: method name (read-only calls, never reports changed)"}
@@ -53,6 +55,7 @@ SECTION_DEFAULTS = {
     "key": None,
     "items": None,
     "update": True,
+    "full_update": False,
     "data": None,
     "job": False,
     "method": None,
@@ -157,7 +160,7 @@ def run_collection(c, s, check):
         elif s["update"] and not matches(item, have):
             res["action"] = "update"
             before_all[lbl], after_all[lbl] = mask(project(item, have), secret), mask(item, secret)
-            upd = {k: v for k, v in item.items() if not matches(v, have.get(k))}
+            upd = item if s["full_update"] else {k: v for k, v in item.items() if not matches(v, have.get(k))}
             if not check:
                 c.call(f"{ns}.update", have["id"], upd, job=s["job"])
         changed = changed or res["action"] != "none"
@@ -221,6 +224,7 @@ def main():
             key=dict(type="list", elements="str"),
             items=dict(type="list", elements="dict"),
             update=dict(type="bool", default=True),
+            full_update=dict(type="bool", default=False),
             data=dict(type="dict"),
             job=dict(type="bool", default=False),
             method=dict(type="str"),

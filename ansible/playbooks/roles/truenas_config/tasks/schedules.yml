@@ -51,6 +51,7 @@
       - name: alert services
         ns: alertservice
         key: [name]
+        full_update: true   # alertservice.update rejects a partial item
         report_unmanaged: true
         secret_keys: [bot_token]
         items: >-
