@@ -53,6 +53,7 @@
       dest: "{{ stack_folder }}/{{ item.dest }}"
       mode: "{{ item.mode | default(omit) }}"
     loop: "{{ templates }}"
+    register: templates_result
 
   - name: Copy all files in a folder
     when: copy_folder_content is defined
@@ -84,3 +85,15 @@
     state: "{{ state | default('present') }}"
     recreate: "{{ recreate | default('auto')}}"
     remove_orphans: true
+
+# compose does not see changes inside mounted files; a changed compose file already recreated everything
+- name: Restart the services whose config file changed
+  when: state == 'present' and not result.changed and restart_services | length > 0
+  vars:
+    restart_services: >-
+      {{ templates_result.results | default([]) | selectattr('changed') | map(attribute='item')
+         | selectattr('restart', 'defined') | map(attribute='restart') | unique | list }}
+  community.docker.docker_compose_v2:
+    project_src: "{{ stack_folder }}/"
+    state: restarted
+    services: "{{ restart_services }}"

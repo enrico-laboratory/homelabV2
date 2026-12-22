@@ -74,9 +74,10 @@
           - { "name": 'loki/rules/fake', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
           - { "name": 'alloy', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
         templates:
+          # restart: service to restart when the file changes (it reads its config only at start)
           - { "src": "prometheus/prometheus.yml", "dest": "prometheus/prometheus.yml" }
-          - { "src": "alertmanager/alertmanager.yml", "dest": "alertmanager/alertmanager.yml" }
-          - { "src": "gatus/config.yaml", "dest": "gatus/config.yaml" }
+          - { "src": "alertmanager/alertmanager.yml", "dest": "alertmanager/alertmanager.yml", "restart": "alertmanager" }
+          - { "src": "gatus/config.yaml", "dest": "gatus/config.yaml", "restart": "gatus" }
           - { "src": 'grafana/grafana_datasource_provisioning.yml', "dest": 'grafana/provisioning/datasources/datasource.yml' }
           - { "src": 'grafana/dashboards_provisioning.yml', "dest": 'grafana/provisioning/dashboards/dashboards.yml' }
           - { "src": 'grafana/nas-storage-dashboard.json', "dest": 'grafana/provisioning/dashboards/nas-storage.json' }
