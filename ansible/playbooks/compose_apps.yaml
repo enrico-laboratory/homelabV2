@@ -67,8 +67,8 @@
           - { "name": 'gatus', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
           - { "name": 'grafana/provisioning/datasources', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
           - { "name": 'grafana/provisioning/dashboards', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
-          - { "name": 'netalertx/config/', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
-          - { "name": 'netalertx/db/', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
+          - { "name": 'netalertx/config/', "owner": "20211", "group": "20211", "mode": "0755" }  # netalertx's uid
+          - { "name": 'netalertx/db/', "owner": "20211", "group": "20211", "mode": "0755" }  # netalertx's uid
           - { "name": 'loki', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
           - { "name": 'loki/rules', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
           - { "name": 'loki/rules/fake', "owner": "{{ main_user }}", "group": "{{ main_user }}", "mode": "0755" }
