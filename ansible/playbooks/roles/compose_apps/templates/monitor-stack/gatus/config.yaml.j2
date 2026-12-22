@@ -37,12 +37,6 @@ endpoints:
       - type: telegram
         send-on-resolved: true
 
-  - name: truenas
-    group: "apps"
-    url: http://truenas.enricoruggieri.com
-    conditions:
-      - "[STATUS] == 200"
-
   - name: truenas-backup
     group: "apps"
     url: http://truenas-backup.enricoruggieri.com
@@ -125,12 +119,6 @@ endpoints:
     alerts:
       - type: telegram
         send-on-resolved: true
-
-  - name: truenas
-    group: "vms"
-    url: ssh://truenas.enricoruggieri.com:22
-    conditions:
-      - "[CONNECTED] == true"
 
   - name: truenas backup
     group: "vms"
