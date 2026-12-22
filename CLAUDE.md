@@ -119,6 +119,15 @@ Groups and their order are the `layout` in `config/settings.yaml.j2`. Icons are 
 
 Homepage reads the cluster with the ServiceAccount in `k8s-talos/infrastructure/homepage` (HTTPRoutes and Gateways only). After a cluster rebuild, copy the new `token` and `ca.crt` (base64, as is) of Secret `homepage/homepage-token` to `homepage_k8s_token` and `homepage_k8s_ca` in `ansible/inventories/group_vars/all/vars.sops.yaml`, then `make compose_apps`.
 
+### Maintenance overview
+
+`https://maintenance.enricoruggieri.com` (LAN only) shows every backup, snapshot, replica, copy, integrity check and update (what runs where, when, what it keeps, which alert reports a failure), the coverage of every dataset, cluster volume, VM and host, and the open findings. Tabs: Table, Timeline (Amsterdam time), Coverage. It is static: what is configured, not whether the last run worked.
+
+- The register is `docs/maintenance/activities.sops.yaml`, fully SOPS-encrypted because it lists the backup gaps (the repo is public). Edit it with `sops docs/maintenance/activities.sops.yaml`.
+- `scripts/build_maintenance_page.py` (needs PyYAML, sops and the age key) checks it and writes the page into the SOPS Secret `k8s-talos/apps/cloud/maintenance/sops_secret.yaml`, re-encrypting only when the page changed; Flux publishes it on push (nginx serves the mounted Secret, no restart needed).
+- When a backup job, schedule, retention, dataset or volume is added or changed, or a finding is fixed (remove it), update the register and rebuild the page in the same commit. Run `--check` before landing: it fails when the page is out of date or the register disagrees with the repo (CronJobs and their schedules, PVCs, `truenas_replications`, datasets and their snapshots, the schedules of the scrubs, SMART tests, ops-backup, the ops cron jobs and Renovate). GitHub Actions has no key, so it only runs `--check-encrypted` (both files must stay encrypted).
+- Things configured outside the repo (vzdump in the Proxmox UI, Home Assistant's backup, unattended-upgrades, TrueNAS updates) carry a `reviewed` date: check them by hand when they change.
+
 ### NAS & Storage Management
 
 **NAS hostname**: `nas.enricoruggieri.com` (a Linux VM on Proxmox, not TrueNAS; only `truenas-backup` is TrueNAS)

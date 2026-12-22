@@ -1,4 +1,7 @@
 creation_rules:
+  # maintenance register (docs/maintenance/activities.sops.yaml): fully encrypted, it lists the backup gaps
+  - path_regex: docs/maintenance/.*\.sops\.ya?ml$
+    age: age1gdp9htuaff9js8n4vl5y2z9nq39cctn9v2dae2v98hfh5fxs23cscu987d
   - path_regex: ansible/.*
     age: age1gdp9htuaff9js8n4vl5y2z9nq39cctn9v2dae2v98hfh5fxs23cscu987d
   - path_regex: talos_tf/.*

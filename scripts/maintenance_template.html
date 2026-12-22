@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<!-- Template of the maintenance page (Secret maintenance-html): edit here, then run scripts/build_maintenance_page.py -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab maintenance</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff;
+  --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --wash: rgba(11,11,11,0.04);
+  --warning: #fbb315; --warning-ink: #8a5a00; --critical: #dc3c3d;
+  --t-restic: #257de0; --t-snapshot: #f47230; --t-replica: #00b894; --t-vm-backup: #f2a600;
+  --t-sync: #ee7fac; --t-integrity: #008a17; --t-update: #6a4ce2;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919;
+    --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --wash: rgba(255,255,255,0.05);
+    --warning-ink: #fbb315;
+    --t-restic: #338ced; --t-snapshot: #e76624; --t-replica: #00a888; --t-vm-backup: #d28e05;
+    --t-sync: #e24d8b; --t-integrity: #0aac23; --t-update: #9887ef;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  min-height: 100vh; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px 28px 48px;
+}
+h1 { font-size: 22px; margin: 0 0 2px; font-weight: 600; }
+h2 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+.sub { color: var(--ink-2); margin: 0 0 18px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+.findings ul { margin: 0; padding-left: 0; list-style: none; }
+.findings li { padding: 4px 0 4px 26px; position: relative; }
+.findings li::before, .warn-mark::before { content: "⚠"; color: var(--warning-ink); }
+.findings li::before { position: absolute; left: 4px; }
+.tabs { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--grid); }
+.tabs button { font: inherit; background: none; border: 0; color: var(--ink-2); padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; color: var(--ink-2); }
+.filters select, .filters input[type="search"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; padding: 4px 8px; }
+.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; border: 0; background: var(--surface); color: var(--ink-2); padding: 4px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--axis); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+tr.group td { padding-top: 16px; font-weight: 600; border-bottom: 1px solid var(--axis); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.muted { color: var(--ink-2); }
+.small { font-size: 12px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.tnum { font-variant-numeric: tabular-nums; }
+.note { margin-top: 3px; font-size: 12px; }
+.alert-yes { white-space: nowrap; }
+.alert-none { color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 12px; color: var(--ink-2); font-size: 12px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 10px 16px; min-width: 150px; }
+.tile .v { font-size: 26px; font-weight: 600; }
+.tile .l { color: var(--ink-2); font-size: 12px; }
+/* timeline */
+.tl { position: relative; }
+.tl-row { display: grid; grid-template-columns: 230px 1fr; align-items: center; min-height: 24px; }
+.tl-row.head { position: sticky; top: 0; background: var(--surface); z-index: 2; min-height: 22px; }
+.tl-group { padding: 12px 0 4px; font-weight: 600; font-size: 13px; }
+.tl-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px; font-size: 13px; }
+.tl-track { position: relative; height: 24px; border-bottom: 1px solid var(--grid); }
+.tl-axis { position: relative; height: 22px; border-bottom: 1px solid var(--axis); }
+.tl-axis span { position: absolute; top: 3px; transform: translateX(-50%); color: var(--ink-2); font-size: 11px; white-space: nowrap; }
+.tl-axis span.start { transform: none; padding-left: 4px; }
+.vline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); pointer-events: none; }
+.vline.major { background: var(--axis); }
+.now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--critical); z-index: 3; pointer-events: none; }
+.tick { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; cursor: default; }
+.tick::after { content: ""; position: absolute; left: 5px; top: 0; width: 4px; height: 14px; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 1px var(--surface); }
+.tick:hover::after, .tick:focus::after { left: 4px; width: 6px; }
+.band { position: absolute; top: 9px; height: 6px; border-radius: 3px; background: var(--c); opacity: .55; }
+.band-label { position: absolute; right: 6px; top: 4px; font-size: 11px; color: var(--ink-2); background: var(--surface); padding: 0 4px; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 7px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; max-width: 320px; }
+#tip b { font-weight: 600; }
+.chip { display: inline-block; margin: 1px 6px 1px 0; white-space: nowrap; }
+.gap { color: var(--warning-ink); font-weight: 600; }
+.gap::before { content: "⚠ "; }
+td.cov { width: 22%; }
+[hidden] { display: none !important; }
+@media (forced-colors: active) { .tick::after, .band, .dot { forced-color-adjust: none; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Homelab maintenance</h1>
+  <p class="sub" id="sub"></p>
+
+  <section class="card findings" id="findings"><h2>Findings</h2><ul></ul></section>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-table" aria-controls="view-table" aria-selected="true">Table</button>
+    <button role="tab" id="tab-timeline" aria-controls="view-timeline" aria-selected="false">Timeline</button>
+    <button role="tab" id="tab-coverage" aria-controls="view-coverage" aria-selected="false">Coverage</button>
+  </div>
+
+  <section id="view-table" role="tabpanel" aria-labelledby="tab-table">
+    <div class="filters">
+      <label>Type <select id="f-type"></select></label>
+      <label>Runs on <select id="f-host"></select></label>
+      <label><input type="checkbox" id="f-noalert"> Only without an alert</label>
+      <input type="search" id="f-text" placeholder="Search" aria-label="Search">
+      <span id="f-count" class="small"></span>
+    </div>
+    <div class="card" style="padding:4px 10px 10px">
+      <table>
+        <thead><tr><th>Activity</th><th>Runs on</th><th>Source → target</th><th>When (Amsterdam)</th><th>Retention</th><th>Alert</th><th>Defined in</th></tr></thead>
+        <tbody id="t-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="view-timeline" role="tabpanel" aria-labelledby="tab-timeline" hidden>
+    <div class="filters">
+      <span class="seg" id="tl-mode"><button aria-pressed="true" data-mode="week">Week</button><button aria-pressed="false" data-mode="day">Day</button></span>
+      <span class="seg" id="tl-days" hidden></span>
+      <span class="small">This week, Europe/Amsterdam time; start times only. The red line is now.</span>
+    </div>
+    <div class="legend" id="tl-legend"></div>
+    <div class="card"><div class="tl" id="tl"></div></div>
+    <div class="card"><h2>Less often than weekly</h2><table><thead><tr><th>Activity</th><th>When</th><th>Next</th></tr></thead><tbody id="tl-rare"></tbody></table></div>
+    <div class="card"><h2>Not on a clock</h2><table><thead><tr><th>Activity</th><th>Started by</th></tr></thead><tbody id="tl-trigger"></tbody></table></div>
+  </section>
+
+  <section id="view-coverage" role="tabpanel" aria-labelledby="tab-coverage" hidden>
+    <div class="tiles" id="c-tiles"></div>
+    <div class="filters">
+      <label>Kind <select id="c-kind"></select></label>
+      <label><input type="checkbox" id="c-gaps"> Only “not decided”</label>
+    </div>
+    <div class="card" style="padding:4px 10px 10px">
+      <table>
+        <thead><tr><th>Data</th><th>Snapshot</th><th>Replica</th><th>Backup</th></tr></thead>
+        <tbody id="c-body"></tbody>
+      </table>
+    </div>
+  </section>
+  <div id="tip" role="tooltip"></div>
+</div>
+
+<script>
+const REG = /*__REGISTER__*/null;
+const TZ = "Europe/Amsterdam";
+const TYPES = [
+  ["restic", "Restic backup"], ["snapshot", "Snapshots"], ["replica", "Replicas"], ["vm-backup", "VM backup"],
+  ["sync", "Copies and syncs"], ["integrity", "Integrity checks"], ["update", "Updates"],
+];
+const TYPE_LABEL = Object.fromEntries(TYPES);
+const KINDS = [["dataset", "NAS datasets"], ["volume", "Cluster volumes"], ["vm", "VMs"], ["host", "Hosts"]];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const HOUR = 3600e3;
+const acts = REG.activities;
+const byName = Object.fromEntries(acts.map(a => [a.name, a]));
+
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : String(k));
+  return e;
+};
+const dot = type => el("span", { class: "dot", style: `background:var(--t-${type})`, "aria-hidden": "true" });
+const pad = n => String(n).padStart(2, "0");
+
+// ---- cron ------------------------------------------------------------------------------
+function field(spec, min, max) {
+  const out = new Set();
+  for (const part of spec.split(",")) {
+    let [range, step] = part.split("/");
+    step = step ? +step : 1;
+    let lo = min, hi = max;
+    if (range !== "*") { [lo, hi] = range.split("-").map(Number); if (hi === undefined) hi = step > 1 ? max : lo; }
+    for (let v = lo; v <= hi; v += step) out.add(v);
+  }
+  return out;
+}
+function parseCron(expr) {
+  const [mi, h, dom, mo, dow] = expr.trim().split(/\s+/);
+  const dows = field(dow, 0, 7); if (dows.has(7)) dows.add(0);
+  return { min: [...field(mi, 0, 59)].sort((a, b) => a - b), hour: field(h, 0, 23), dom: field(dom, 1, 31), month: field(mo, 1, 12),
+           dow: dows, domR: dom !== "*", dowR: dow !== "*" };
+}
+const fmtCache = {}, partCache = new Map();
+function parts(tz, ms) {   // wall-clock parts of the hour that contains ms
+  const key = tz + ms;
+  if (partCache.has(key)) return partCache.get(key);
+  fmtCache[tz] ??= new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23", weekday: "short" });
+  const p = Object.fromEntries(fmtCache[tz].formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  const r = { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour, dow: DOW.indexOf(p.weekday) };
+  partCache.set(key, r);
+  return r;
+}
+// Occurrences of a cron in [from, to). The zones used here have whole-hour offsets, so the minute is
+// the same in every zone: walk whole UTC hours and match the wall clock of the cron's own zone.
+function occurrences(a, from, to) {
+  const c = a._cron, out = [];
+  for (let t = Math.floor(from / HOUR) * HOUR; t < to; t += HOUR) {
+    const p = parts(a.schedule.tz, t);
+    if (!c.hour.has(p.h) || !c.month.has(p.mo)) continue;
+    const dm = c.dom.has(p.d), wm = c.dow.has(p.dow);
+    if (!(c.domR && c.dowR ? dm || wm : dm && wm)) continue;
+    for (const m of c.min) { const x = t + m * 60e3; if (x >= from && x < to) out.push(x); }
+  }
+  return out;
+}
+const local = ms => { const p = parts(TZ, Math.floor(ms / HOUR) * HOUR); return { ...p, m: new Date(ms).getUTCMinutes() }; };
+const hhmm = p => `${pad(p.h)}:${pad(p.m)}`;
+
+// Week: Monday 00:00 to next Monday 00:00, Amsterdam; dayStart[i] = first hour of local day i
+const now = Date.now();
+const dayStart = (() => {
+  let t = Math.floor(now / HOUR) * HOUR;
+  while (!(parts(TZ, t).h === 0 && parts(TZ, t).dow === 1)) t -= HOUR;
+  const starts = [t];
+  while (starts.length < 8) { t += HOUR; if (parts(TZ, t).h === 0) starts.push(t); }
+  return starts;
+})();
+const weekFrom = dayStart[0], weekTo = dayStart[7];
+
+for (const a of acts) {
+  if (!a.schedule.cron) continue;
+  a._cron = parseCron(a.schedule.cron);
+  a._week = occurrences(a, weekFrom, weekTo);
+  a._frequent = a._week.length > 7 * 24;
+  a._monthly = a._cron.domR && !a._cron.dowR;
+  if (a._monthly) a._next = occurrences(a, now, now + 62 * 24 * HOUR)[0];
+}
+
+function dayList(set) {   // [1,2,3,4,5,6] -> "Mon–Sat"; Monday first
+  const order = [1, 2, 3, 4, 5, 6, 0].filter(d => set.has(d));
+  if (order.length === 7) return "Daily";
+  const runs = [];
+  for (const d of order) {
+    const last = runs.at(-1), pos = [1, 2, 3, 4, 5, 6, 0].indexOf(d);
+    if (last && last.endPos === pos - 1) { last.end = d; last.endPos = pos; } else runs.push({ start: d, end: d, endPos: pos });
+  }
+  return runs.map(r => r.start === r.end ? DOW[r.start] : (r.endPos - [1, 2, 3, 4, 5, 6, 0].indexOf(r.start) === 1 ? `${DOW[r.start]}, ${DOW[r.end]}` : `${DOW[r.start]}–${DOW[r.end]}`)).join(", ");
+}
+function when(a) {
+  const s = a.schedule;
+  if (s.trigger) return s.trigger;
+  if (a._frequent) return `Every ${60 / a._cron.min.length} min`;
+  if (a._monthly) {
+    const p = local(a._next);
+    return `Monthly, day ${[...a._cron.dom].join(", ")}, ${hhmm(p)}`;
+  }
+  const byTime = new Map();
+  for (const t of a._week) { const p = local(t); const k = hhmm(p); if (!byTime.has(k)) byTime.set(k, new Set()); byTime.get(k).add(p.dow); }
+  return [...byTime].map(([t, days]) => `${dayList(days)} ${t}`).join("; ");
+}
+const scheduleSource = a => a.schedule.cron ? `${a.schedule.cron} · ${a.schedule.tz}` : "";
+const hostOf = a => a.runs_on.split(/[ ,(]/)[0];
+
+// ---- header ------------------------------------------------------------------------------
+document.getElementById("sub").textContent =
+  `What is configured, not whether the last run worked. ${acts.length} activities, ${REG.data.length} data entries; last full review ${REG.as_of}. Source: docs/maintenance/activities.sops.yaml in homelabV2`;
+const fl = document.querySelector("#findings ul");
+for (const f of REG.findings || []) fl.append(el("li", {}, el("span", { class: "muted tnum" }, f.date + " · "), f.text));
+if (!(REG.findings || []).length) document.getElementById("findings").hidden = true;
+
+// ---- tabs --------------------------------------------------------------------------------
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function show(id) {
+  for (const t of tabs) {
+    const on = t.id === id;
+    t.setAttribute("aria-selected", on);
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  }
+  history.replaceState(null, "", "#" + id.replace("tab-", ""));
+}
+tabs.forEach(t => t.addEventListener("click", () => show(t.id)));
+if (location.hash && document.getElementById("tab-" + location.hash.slice(1))) show("tab-" + location.hash.slice(1));
+
+// ---- tooltip -----------------------------------------------------------------------------
+const tip = document.getElementById("tip");
+function tipOn(e, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const r = e.target.getBoundingClientRect(), w = tip.offsetWidth;
+  tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + "px";
+  tip.style.top = (r.top - tip.offsetHeight - 6 < 0 ? r.bottom + 6 : r.top - tip.offsetHeight - 6) + "px";
+}
+const tipOff = () => { tip.style.display = "none"; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---- table view --------------------------------------------------------------------------
+const fType = document.getElementById("f-type"), fHost = document.getElementById("f-host");
+const fNoAlert = document.getElementById("f-noalert"), fText = document.getElementById("f-text");
+fType.append(el("option", { value: "" }, "All"), ...TYPES.map(([k, l]) => el("option", { value: k }, l)));
+fHost.append(el("option", { value: "" }, "All"), ...[...new Set(acts.map(hostOf))].sort().map(h => el("option", { value: h }, h)));
+function renderTable() {
+  const body = document.getElementById("t-body"); body.replaceChildren();
+  const q = fText.value.trim().toLowerCase();
+  let n = 0;
+  for (const [type, label] of TYPES) {
+    const rows = acts.filter(a => a.type === type && (!fType.value || fType.value === type) && (!fHost.value || hostOf(a) === fHost.value)
+      && (!fNoAlert.checked || !a.alerts.length) && (!q || JSON.stringify(a).toLowerCase().includes(q)));
+    if (!rows.length) continue;
+    body.append(el("tr", { class: "group" }, el("td", { colspan: 7 }, dot(type), `${label} (${rows.length})`)));
+    for (const a of rows) {
+      n++;
+      body.append(el("tr", {},
+        el("td", {}, el("b", {}, a.name), a.note ? el("div", { class: "note warn-mark" }, " " + a.note) : null),
+        el("td", { class: "small" }, a.runs_on),
+        el("td", { class: "small" }, a.source, el("div", { class: "muted" }, "→ " + a.target)),
+        el("td", { class: "small tnum" }, when(a), a.schedule.text ? el("div", { class: "muted" }, a.schedule.text) : null,
+          scheduleSource(a) ? el("div", { class: "muted mono" }, scheduleSource(a)) : null),
+        el("td", { class: "small" }, a.retention),
+        el("td", { class: "small" }, a.alerts.length ? el("span", {}, el("span", { class: "alert-yes" }, "✓ Yes"), el("div", { class: "muted" }, a.alerts.join(", ")))
+                                                    : el("span", { class: "alert-none" }, "— None")),
+        el("td", { class: "small mono muted" }, a.defined_in, a.reviewed ? el("div", { class: "small" }, "outside the repo, reviewed " + a.reviewed) : null),
+      ));
+    }
+  }
+  document.getElementById("f-count").textContent = `${n} of ${acts.length}`;
+}
+[fType, fHost, fNoAlert].forEach(x => x.addEventListener("change", renderTable));
+fText.addEventListener("input", renderTable);
+renderTable();
+
+// ---- timeline view -----------------------------------------------------------------------
+let tlMode = "week", tlDay = (() => { for (let i = 6; i >= 0; i--) if (now >= dayStart[i]) return i; return 0; })();
+document.getElementById("tl-legend").append(...TYPES.map(([k, l]) => el("span", {}, dot(k), l)));
+const daysSeg = document.getElementById("tl-days");
+[1, 2, 3, 4, 5, 6, 0].forEach((d, i) => daysSeg.append(el("button", { "aria-pressed": i === tlDay, "data-day": i }, DOW[d])));
+daysSeg.addEventListener("click", e => { if (e.target.dataset.day) { tlDay = +e.target.dataset.day; renderTimeline(); } });
+document.getElementById("tl-mode").addEventListener("click", e => { if (e.target.dataset.mode) { tlMode = e.target.dataset.mode; renderTimeline(); } });
+
+function pos(ms) {   // fraction across the track, from the Amsterdam wall clock
+  const p = local(ms), minute = p.h * 60 + p.m;
+  if (tlMode === "week") { const i = dayStart.findLastIndex(s => s <= ms); return (i * 1440 + minute) / (7 * 1440); }
+  return minute / 1440;
+}
+function renderTimeline() {
+  document.querySelectorAll("#tl-mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === tlMode));
+  daysSeg.hidden = tlMode !== "day";
+  daysSeg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.day === tlDay));
+  const from = tlMode === "week" ? weekFrom : dayStart[tlDay], to = tlMode === "week" ? weekTo : dayStart[tlDay + 1];
+  const tl = document.getElementById("tl"); tl.replaceChildren();
+
+  const grid = [];   // [fraction, major, label]
+  if (tlMode === "week") {
+    for (let i = 0; i < 7; i++) {
+      const p = parts(TZ, dayStart[i]);
+      grid.push([i / 7, true, `${DOW[p.dow]} ${p.d}/${p.mo}`]);
+      for (const h of [6, 12, 18]) grid.push([(i + h / 24) / 7, false, null]);
+    }
+  } else {
+    for (let h = 0; h < 24; h++) grid.push([h / 24, h % 6 === 0, h % 3 === 0 ? pad(h) + ":00" : null]);
+  }
+  const lines = () => grid.map(([f, major]) => el("div", { class: "vline" + (major ? " major" : ""), style: `left:${f * 100}%` }));
+  const nowLine = () => now >= from && now < to ? el("div", { class: "now", style: `left:${pos(now) * 100}%`, title: "now" }) : null;
+
+  const axis = el("div", { class: "tl-axis" }, ...grid.filter(g => g[2]).map(([f, , l]) => el("span", { class: f === 0 || tlMode === "week" ? "start" : "", style: `left:${f * 100}%` }, l)));
+  tl.append(el("div", { class: "tl-row head" }, el("div", { class: "tl-label muted small" }, "Activity"), axis));
+
+  for (const [type, label] of TYPES) {
+    const rows = acts.filter(a => a.type === type && a._cron && !a._monthly);
+    const monthlyHere = acts.filter(a => a.type === type && a._monthly && occurrences(a, from, to).length);
+    const all = [...rows, ...monthlyHere];
+    if (!all.length) continue;
+    tl.append(el("div", { class: "tl-group" }, dot(type), label));
+    for (const a of all) {
+      const track = el("div", { class: "tl-track", style: `--c:var(--t-${type})` }, ...lines(), nowLine());
+      if (a._frequent) {
+        track.append(el("div", { class: "band", style: "left:0;right:0" }), el("span", { class: "band-label" }, when(a)));
+      } else {
+        for (const t of occurrences(a, from, to)) {
+          const p = local(t), u = new Date(t);
+          const k = el("div", { class: "tick", tabindex: "0", style: `left:${pos(t) * 100}%`, "aria-label": `${a.name} ${DOW[p.dow]} ${hhmm(p)}` });
+          const html = `<b>${esc(a.name)}</b><br>${DOW[p.dow]} ${p.d}/${p.mo} ${hhmm(p)} Amsterdam<br><span class="muted">${pad(u.getUTCHours())}:${pad(u.getUTCMinutes())} UTC · ${esc(a.runs_on)}</span>`;
+          k.addEventListener("mouseenter", e => tipOn(e, html)); k.addEventListener("focus", e => tipOn(e, html));
+          k.addEventListener("mouseleave", tipOff); k.addEventListener("blur", tipOff);
+          track.append(k);
+        }
+      }
+      tl.append(el("div", { class: "tl-row" }, el("div", { class: "tl-label", title: a.name }, a.name), track));
+    }
+  }
+}
+renderTimeline();
+
+const rare = document.getElementById("tl-rare");
+for (const a of acts.filter(a => a._monthly).sort((x, y) => x._next - y._next)) {
+  const p = local(a._next);
+  rare.append(el("tr", {}, el("td", {}, dot(a.type), a.name), el("td", { class: "small" }, when(a)), el("td", { class: "small tnum" }, `${DOW[p.dow]} ${p.d}/${p.mo}/${p.y} ${hhmm(p)}`)));
+}
+const trig = document.getElementById("tl-trigger");
+for (const a of acts.filter(a => a.schedule.trigger)) trig.append(el("tr", {}, el("td", {}, dot(a.type), a.name), el("td", { class: "small" }, a.schedule.trigger)));
+
+// ---- coverage view -----------------------------------------------------------------------
+const cKind = document.getElementById("c-kind"), cGaps = document.getElementById("c-gaps");
+cKind.append(el("option", { value: "" }, "All"), ...KINDS.map(([k, l]) => el("option", { value: k }, l)));
+const COLS = ["snapshot", "replica", "backup"];
+const isGap = d => COLS.some(c => d[c].none === "not decided");
+const protectedBy = d => Array.isArray(d.replica) || Array.isArray(d.backup);
+{
+  const decided = REG.data.filter(d => !isGap(d)), gaps = REG.data.filter(isGap);
+  const tiles = [
+    [REG.data.filter(protectedBy).length, "with a replica or a backup"],
+    [REG.data.filter(d => !protectedBy(d) && !isGap(d)).length, "without, on purpose (disposable, rebuildable…)"],
+    [gaps.length, "with a “not decided” gap"],
+  ];
+  document.getElementById("c-tiles").append(...tiles.map(([v, l], i) => el("div", { class: "tile" }, el("div", { class: "v" + (i === 2 && v ? " gap" : "") }, v), el("div", { class: "l" }, l))));
+}
+function cell(v) {
+  if (Array.isArray(v)) return el("td", { class: "cov small" }, ...v.map(n => el("span", { class: "chip" }, dot(byName[n].type), n)));
+  return el("td", { class: "cov small" }, v.none === "not decided" ? el("span", { class: "gap" }, "not decided") : el("span", { class: "muted" }, "— " + v.none));
+}
+function renderCoverage() {
+  const body = document.getElementById("c-body"); body.replaceChildren();
+  for (const [kind, label] of KINDS) {
+    const rows = REG.data.filter(d => d.kind === kind && (!cKind.value || cKind.value === kind) && (!cGaps.checked || isGap(d)));
+    if (!rows.length) continue;
+    body.append(el("tr", { class: "group" }, el("td", { colspan: 4 }, `${label} (${rows.length})`)));
+    for (const d of rows) body.append(el("tr", {},
+      el("td", {}, el("span", { class: "mono" }, d.name), d.note ? el("div", { class: "note muted" }, d.note) : null),
+      ...COLS.map(c => cell(d[c]))));
+  }
+}
+[cKind, cGaps].forEach(x => x.addEventListener("change", renderCoverage));
+renderCoverage();
+</script>
+</body>
+</html>
