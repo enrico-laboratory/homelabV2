@@ -195,6 +195,14 @@ All NFS datasets are exported with:
 - **DNS**: `enricoruggieri.com` managed via Cloudflare; internal records in Terraform (`dns/`); Pi-hole for local resolution
 - **Router**: `ops` is the lab gateway (replacing the Ubiquiti at `192.168.100.1`), role `ansible/playbooks/roles/router`, `make router`. LAN `enp2s0` (`.78` plus the gateway address `.1`), WAN `enp1s0f0` into the home router (double NAT). nftables in its own tables (`inet router`, `ip router_nat`; never `flush ruleset`, Docker owns the iptables-nft tables) plus accept rules in Docker's `DOCKER-USER` chain (`router-docker-user.service`); dnsmasq is DHCP only (`port=0`, range `.180-.199`, reservations in `router_dhcp_reservations`), DNS stays on Pi-hole. Default is parallel mode (Ubiquiti still routing); cutover with `make router args="-e router_cutover=true"`. netplan applies are protected by a rollback timer (`netplan-rollback`)
 
+### Mail, calendar and contacts
+
+- **Mail**: Purelymail (one paid account), DNS in `dns/mail.tf`, one entry per mail domain: `enricoruggieri.com` (`info@`, the owner's mailbox; the only MX since 2026-12-22) and `mail.custos.enricoruggieri.com` (`noreply@`, custos's sign-in mails, Secret `custos-smtp`). DMARC is Purelymail's `p=reject`: anything else that sends as `@enricoruggieri.com` must be in the SPF or DKIM-signed first.
+- **Calendar and contacts**: Nextcloud, CalDAV/CardDAV at `https://nextcloud.enricoruggieri.com/remote.php/dav` (user `admin`), with the Calendar and Contacts web apps installed by the start hook in `k8s-talos/apps/cloud/nextcloud/helmrelease.yaml`. Webcal subscriptions refresh hourly.
+- **Nextcloud's own mail** (invitations, reminders, shares) goes out through Purelymail as `info@`; the `smtp-*` keys are in Secret `nextcloud-admin-credentials`, and the pod does not start without them.
+- **custos-calendar** still writes "Music projects" to Google. The Nextcloud user `custos` and the shared "Music Projects" calendar are ready for the move to CalDAV.
+- Migration status: `logs/2026-12-08-google-to-purelymail-nextcloud-plan.md` in the notes repo.
+
 ### Secret Management
 
 Flux decrypts SOPS natively, so secrets are plain `v1/Secret` manifests encrypted with SOPS (`sops_secret.yaml` in the app folder). There is no `SopsSecret` CRD (sops-secrets-operator is not installed).
