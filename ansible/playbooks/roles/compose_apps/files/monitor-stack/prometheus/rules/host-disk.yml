@@ -1,6 +1,7 @@
 # Root disks of the hosts (ops, nas, pve). ZFS pools have their own rules in nas-storage.yml.
 # ops is the tight one (27 GB, Docker images): a Home Assistant update alone needs about 2.5 GB.
 # To free space there: docker builder prune -a, then remove old images (docker image ls).
+# A weekly cron job on ops does the same (cronjob.yaml, "Clean up Docker images").
 groups:
   - name: host-disk
     rules:

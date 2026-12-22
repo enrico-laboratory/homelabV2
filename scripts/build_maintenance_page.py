@@ -234,7 +234,11 @@ def check_sources(reg):
     expect("ops-backup", f"{int(mm)} {int(hh)} * * *", "Europe/Amsterdam", "roles/ops_backup (ops_backup_time)")
     for task in read("ansible/playbooks/cronjob.yaml")[0]["tasks"]:
         c = task.get("cron") or {}
-        name = {"Update hosts": "host-updates", "Update website": "website-update"}.get(c.get("name"))
+        name = {
+            "Update hosts": "host-updates",
+            "Update website": "website-update",
+            "Clean up Docker images": "docker-cleanup",
+        }.get(c.get("name"))
         if c.get("name") and not c.get("env") and not name:
             problems.append(f"cronjob.yaml: cron job {c['name']!r} is not mapped to an activity (extend check_sources)")
         if name:

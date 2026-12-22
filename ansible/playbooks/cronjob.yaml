@@ -29,3 +29,15 @@
         job: 'cd {{ homelab_repo_dest }}/ansible && /usr/bin/make website_update > compose_website_update_last_run.log 2>&1'
         state: present
         user: "{{ main_user }}"
+
+    # Every Home Assistant update leaves a 2.5 GB image behind on the 27 GB root disk. Removes images
+    # no container uses and build cache, both older than 7 days; never volumes. Output: journalctl -t docker-cleanup
+    - name: Clean up Docker images cronjob
+      cron:
+        name: "Clean up Docker images"
+        minute: "0"
+        hour: "5"
+        weekday: "0"
+        job: '(docker image prune -af --filter until=168h; docker builder prune -af --filter until=168h) 2>&1 | logger -t docker-cleanup'
+        state: present
+        user: "{{ main_user }}"
