@@ -35,3 +35,30 @@
     - name: Install node exporter
       ansible.builtin.include_role:
         name: prometheus.prometheus.node_exporter
+
+    # the root disk is a 27 GB eMMC; Loki keeps 7 days of the journal as well
+    - name: Create the journald drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Cap the size of the journal
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/size.conf
+        content: |
+          # managed by Ansible (playbooks/ops.yaml)
+          [Journal]
+          SystemMaxUse=500M
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart journald
+
+  handlers:
+    - name: Restart journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
