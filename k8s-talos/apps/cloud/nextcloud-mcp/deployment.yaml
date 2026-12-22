@@ -1,6 +1,8 @@
-# Nextcloud MCP server (github.com/cbcoutinho/nextcloud-mcp-server), single-user BasicAuth mode:
-# it acts as the user in the Secret (an app password). The MCP endpoint has no auth of its own,
-# so it is reachable on the LAN only (through Traefik), never through the Cloudflare tunnel.
+# Nextcloud MCP server (github.com/cbcoutinho/nextcloud-mcp-server), multi-user BasicAuth mode:
+# it holds no Nextcloud credentials. Each client sends its own user and app password
+# (Authorization: Basic), which the server passes on to Nextcloud and does not store. Without
+# them no tool can reach any data. Reachable on the LAN only (through Traefik), never through
+# the Cloudflare tunnel.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,9 +33,9 @@ spec:
         # Public hostname, not the in-cluster Service: Nextcloud checks trusted_domains.
         - name: NEXTCLOUD_HOST
           value: https://nextcloud.enricoruggieri.com
-        envFrom:
-        - secretRef:
-            name: nextcloud-mcp # NEXTCLOUD_USERNAME, NEXTCLOUD_PASSWORD (app password)
+        # NEXTCLOUD_USERNAME / NEXTCLOUD_PASSWORD must not be set in this mode.
+        - name: MCP_DEPLOYMENT_MODE
+          value: multi_user_basic
         volumeMounts:
         - name: data
           mountPath: /app/data
@@ -56,4 +58,4 @@ spec:
             drop: ["ALL"]
       volumes:
       - name: data
-        emptyDir: {} # no state in single-user mode
+        emptyDir: {} # no state in this mode
