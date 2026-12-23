@@ -36,6 +36,7 @@
       - name: smb shares
         ns: sharing.smb
         key: [name]
+        full_update: true   # an update of options is rejected without the share's purpose
         report_unmanaged: true
         items: >-
           {{ [{
@@ -45,7 +46,6 @@
                'comment': 'Time Machine (MacBook)',
                'enabled': true,
                'options': {
-                 'purpose': 'TIMEMACHINE_SHARE',
                  'timemachine_quota': truenas_timemachine.size | int,
                  'hostsallow': [truenas_lan],
                },
