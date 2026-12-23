@@ -15,11 +15,11 @@
         items: "{{ truenas_services }}"
   register: tn_system
 
-- name: Enabled services are running
+- name: Enabled services are running (cifs is started by smb.yml)
   ansible.builtin.assert:
     that: >-
       tn_lookup.sections.services.result
-      | selectattr('service', 'in', truenas_services | selectattr('enable') | map(attribute='service') | list)
+      | selectattr('service', 'in', truenas_services | selectattr('enable') | map(attribute='service') | reject('eq', 'cifs') | list)
       | rejectattr('state', 'eq', 'RUNNING') | list | length == 0
     fail_msg: "enabled but not running: {{ tn_lookup.sections.services.result | rejectattr('state', 'eq', 'RUNNING') | selectattr('enable') | map(attribute='service') | list }}"
     quiet: true

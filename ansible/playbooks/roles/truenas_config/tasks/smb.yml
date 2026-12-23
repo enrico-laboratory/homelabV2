@@ -1,0 +1,69 @@
+# SMB is used only as the Time Machine target of the MacBook. The dataset gets the SMB preset (NFSv4 ACL that
+# gives builtin_users modify); a user with smb: true is added to builtin_users by TrueNAS.
+# The password is sent only when the user is created. To rotate it: change it in the UI and in vars.sops.yaml.
+- name: SMB service settings, Time Machine dataset, user and share
+  truenas_api:
+    batch:
+      - name: smb
+        mode: config
+        ns: smb
+        data: "{{ truenas_smb }}"
+      - name: timemachine dataset
+        ns: pool.dataset
+        key: [name]
+        update: false   # create only, like the other datasets
+        items: >-
+          {{ [{
+               'name': truenas_data_pool ~ '/' ~ truenas_timemachine.dataset,
+               'share_type': 'SMB',
+               'quota': truenas_timemachine.dataset_quota | int,
+             }] }}
+      - name: timemachine user
+        ns: user
+        key: [username]
+        create_only: [password, group_create]
+        secret_keys: [password]
+        items: >-
+          {{ [{
+               'username': truenas_timemachine.user,
+               'full_name': 'Time Machine (SMB only)',
+               'group_create': true,
+               'password': truenas_timemachine_password,
+               'shell': '/usr/sbin/nologin',
+               'ssh_password_enabled': false,
+               'smb': true,
+             }] }}
+      - name: smb shares
+        ns: sharing.smb
+        key: [name]
+        report_unmanaged: true
+        items: >-
+          {{ [{
+               'name': truenas_timemachine.share,
+               'path': '/mnt/' ~ truenas_data_pool ~ '/' ~ truenas_timemachine.dataset,
+               'purpose': 'TIMEMACHINE_SHARE',
+               'comment': 'Time Machine (MacBook)',
+               'enabled': true,
+               'options': {
+                 'purpose': 'TIMEMACHINE_SHARE',
+                 'timemachine_quota': truenas_timemachine.size | int,
+                 'hostsallow': [truenas_lan],
+               },
+             }] }}
+  register: tn_smb
+
+- name: Collect unmanaged SMB shares
+  ansible.builtin.set_fact:
+    tn_unmanaged: "{{ tn_unmanaged | combine({'sharing.smb': tn_smb.sections['smb shares'].unmanaged | default([])}) }}"
+
+# mode call runs in check mode too, so the start is skipped there
+- name: Start SMB if it is not running
+  truenas_api:
+    mode: call
+    method: service.control
+    params: [START, cifs, { silent: false }]
+    job: true
+  when:
+    - not ansible_check_mode
+    - (tn_lookup.sections.services.result | selectattr('service', 'eq', 'cifs') | first).state != 'RUNNING'
+  changed_when: true

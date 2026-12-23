@@ -27,6 +27,8 @@ options:
   update: {type: bool, default: true, description: "collection: false = only create missing items"}
   full_update: {type: bool, default: false, description: "collection: update with the whole item, for namespaces
     whose update call requires every field (alertservice)"}
+  create_only: {type: list, elements: str, default: [], description: "collection: item fields sent on create only,
+    never compared or updated (write-only fields such as a user's password)"}
   data: {type: dict, description: "config: desired settings"}
   job: {type: bool, default: false, description: "create/update calls are middleware jobs"}
   method: {type: str, description: "call: method name (read-only calls, never reports changed)"}
@@ -56,6 +58,7 @@ SECTION_DEFAULTS = {
     "items": None,
     "update": True,
     "full_update": False,
+    "create_only": [],
     "data": None,
     "job": False,
     "method": None,
@@ -157,7 +160,7 @@ def run_collection(c, s, check):
             if not check:
                 created = c.call(f"{ns}.create", item, job=s["job"])
                 res["id"] = created.get("id") if isinstance(created, dict) else created
-        elif s["update"] and not matches(item, have):
+        elif s["update"] and not matches(item := {k: v for k, v in item.items() if k not in s["create_only"]}, have):
             res["action"] = "update"
             before_all[lbl], after_all[lbl] = mask(project(item, have), secret), mask(item, secret)
             upd = item if s["full_update"] else {k: v for k, v in item.items() if not matches(v, have.get(k))}
@@ -225,6 +228,7 @@ def main():
             items=dict(type="list", elements="dict"),
             update=dict(type="bool", default=True),
             full_update=dict(type="bool", default=False),
+            create_only=dict(type="list", elements="str", default=[]),
             data=dict(type="dict"),
             job=dict(type="bool", default=False),
             method=dict(type="str"),

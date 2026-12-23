@@ -23,7 +23,7 @@ truenas_ssh:
 truenas_services:
   - { service: nfs, enable: true }
   - { service: ssh, enable: true }
-  - { service: cifs, enable: false }
+  - { service: cifs, enable: true }   # Time Machine only; started by tasks/smb.yml
   - { service: ftp, enable: false }
   - { service: iscsitarget, enable: false }
   - { service: snmp, enable: false }
@@ -49,6 +49,18 @@ truenas_datasets:
   - k8s-pvc
   - custos
   - ops
+
+# Time Machine backups of the MacBook, over SMB (LAN only). The Mac sees a disk of `size`; the dataset quota is
+# a hard stop above it, so a full backup disk never fills the pool. Password: vars.sops.yaml.
+truenas_smb:
+  netbiosname: truenas-backup
+  aapl_extensions: true   # required by Time Machine
+truenas_timemachine:
+  dataset: timemachine
+  share: timemachine
+  user: timemachine
+  size: "{{ 600 * 1024 ** 3 }}"
+  dataset_quota: "{{ 700 * 1024 ** 3 }}"
 
 truenas_nfs_protocols: [NFSV3, NFSV4]
 # consumers: pve_node3 (vzdump), k8s restic CronJobs (nextcloud, karakeep, arr-postgres, immich, custos, *-pvc-backup), ops (restic of /opt/docker/compose, role ops_backup)
