@@ -97,6 +97,18 @@ spec:
               userPasswordKey: password
               adminPasswordKey: postgres-password
       primary:
+        # Replaces the chart's default preset (150m CPU, 192Mi), which was OOM-killed at 43-101
+        # postgres processes. 1Gi = 128MB shared_buffers + max_connections (100) backends at
+        # ~4-5Mi each + room for work_mem and autovacuum.
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+            ephemeral-storage: 50Mi # preset value
+          limits:
+            cpu: "1"
+            memory: 1Gi
+            ephemeral-storage: 2Gi # preset value
         persistence:
           enabled: true
           storageClass: proxmox-zfs-nvme
