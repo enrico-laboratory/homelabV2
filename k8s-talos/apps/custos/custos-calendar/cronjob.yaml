@@ -29,8 +29,7 @@ spec:
           containers:
             - name: calendar
               image: ghcr.io/enrico-laboratory/custos:v0.13.0
-              # --dry-run for the first deploy: the log shows what it would create (D234)
-              command: ["/custos-calendar", "--allow-music-projects", "--dry-run"]
+              command: ["/custos-calendar", "--allow-music-projects"]
               env:
                 - { name: CUSTOS_API, value: "http://custos.custos.svc.cluster.local:8080" }
                 - { name: CUSTOS_URL, value: "https://custos.enricoruggieri.com" }
