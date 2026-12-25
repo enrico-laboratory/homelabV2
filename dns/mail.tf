@@ -6,19 +6,16 @@ variable "purelymail_ownership" {
   type        = map(string)
 }
 
-# The root domain moves from Google Workspace in two steps. Now (Purelymail only adds a
-# domain whose DNS check passes): Purelymail's MX at priority 50 next to Google's MX
-# records (1-10, made by hand in Cloudflare, not in Terraform), so Google keeps receiving;
-# one SPF for both providers, so Google-sent mail passes SPF and Purelymail's DMARC
-# (p=reject). Cutover: delete Google's MX by hand, then drop _spf.google.com from the SPF.
+# The root domain moved from Google Workspace on 2026-12-22 (Google's MX deleted by hand);
+# its SPF lists only Purelymail since the last mail was copied off Google.
 locals {
   zone = "enricoruggieri.com"
   purelymail_domains = {
     # custos sends sign-in links and invitations from noreply@ (custos D195). Not on
     # custos.enricoruggieri.com itself: that name is a CNAME (ops, later the tunnel).
-    custos = { fqdn = "mail.custos.${local.zone}", mx_spf = true, spf = null }
-    # info@enricoruggieri.com, moving from Google Workspace (see the top of this file)
-    root = { fqdn = local.zone, mx_spf = true, spf = "v=spf1 include:_spf.google.com include:_spf.purelymail.com ~all" }
+    custos = { fqdn = "mail.custos.${local.zone}", mx_spf = true }
+    # info@enricoruggieri.com, on Purelymail since 2026-12-22 (was Google Workspace)
+    root = { fqdn = local.zone, mx_spf = true }
   }
   purelymail_dkim = merge([
     for k, d in local.purelymail_domains : {
@@ -78,13 +75,6 @@ resource "cloudflare_record" "spf" {
   zone_id  = var.cloudflare_zone_id
   name     = each.value.fqdn
   type     = "TXT"
-  content  = coalesce(each.value.spf, "v=spf1 include:_spf.purelymail.com ~all")
+  content  = "v=spf1 include:_spf.purelymail.com ~all"
   ttl      = 300
-}
-
-# The root's SPF was made by hand in Cloudflare (v=spf1 +a +mx +ip4:162.241.216.17 ~all);
-# taken over here so it is changed in place, never doubled. Can be removed once applied.
-import {
-  to = cloudflare_record.spf["root"]
-  id = "${var.cloudflare_zone_id}/062b701379d55a4bcc284c34f0ae0466"
 }
