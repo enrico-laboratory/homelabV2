@@ -1,7 +1,8 @@
-# Keeps the Google calendar "Music projects" in line with custos (custos-calendar, D169):
-# every event from 12 months back that is not cancelled. It writes only its own entries.
-# The old calendar-sync entries were removed on 2026-12-01 (custos-calendar
-# --remove-old-sync); since then this CronJob owns the calendar.
+# Keeps the Nextcloud calendar "Music Projects" in line with custos (custos-calendar, D169,
+# D234): every event from 12 months back that is not cancelled. It writes only its own
+# entries, over CalDAV as the Nextcloud user `custos`, which admin's calendar is shared with
+# (writable). Until 2026-12 it wrote the Google calendar "Music projects"; the Google key
+# stays in the secret for one release (rollback), then goes.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -27,22 +28,26 @@ spec:
             runAsUser: 65532
           containers:
             - name: calendar
-              image: ghcr.io/enrico-laboratory/custos:v0.12.0
-              command: ["/custos-calendar", "--allow-music-projects"]
+              image: ghcr.io/enrico-laboratory/custos:v0.13.0
+              # --dry-run for the first deploy: the log shows what it would create (D234)
+              command: ["/custos-calendar", "--allow-music-projects", "--dry-run"]
               env:
                 - { name: CUSTOS_API, value: "http://custos.custos.svc.cluster.local:8080" }
                 - { name: CUSTOS_URL, value: "https://custos.enricoruggieri.com" }
-                - { name: GOOGLE_CREDENTIALS, value: /key/calendar-key.json }
-                - name: GOOGLE_CALENDAR_ID
+                - name: CALDAV_URL
                   valueFrom:
-                    secretKeyRef: {name: custos-calendar, key: calendar-id}
+                    secretKeyRef: {name: custos-calendar, key: caldav-url}
+                - name: CALDAV_USER
+                  valueFrom:
+                    secretKeyRef: {name: custos-calendar, key: caldav-user}
+                - name: CALDAV_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: custos-calendar, key: caldav-password}
                 # The owner's read-only key (custos D207): the events are those the owner's
                 # account sees. Another account's key would make the sync remove the owner's entries.
                 - name: CUSTOS_API_KEY
                   valueFrom:
                     secretKeyRef: {name: custos-calendar-api, key: api-key}
-              volumeMounts:
-                - { name: key, mountPath: /key, readOnly: true }
               resources:
                 requests: { memory: 32Mi, cpu: 10m }
                 limits: { memory: 128Mi }
@@ -51,9 +56,3 @@ spec:
                 readOnlyRootFilesystem: true
                 capabilities:
                   drop: ["ALL"]
-          volumes:
-            - name: key
-              secret:
-                secretName: custos-calendar
-                items:
-                  - { key: calendar-key.json, path: calendar-key.json }
