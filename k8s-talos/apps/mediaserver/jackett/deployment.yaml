@@ -25,7 +25,7 @@ spec:
         effect: NoSchedule
       containers:
       - name: jackett
-        image: ghcr.io/linuxserver/jackett:0.24.498
+        image: ghcr.io/linuxserver/jackett:0.25.273
         env:
         - name: PUID
           value: '1000'
