@@ -267,6 +267,9 @@ services:
     environment:
       - PORT=20211
       - LOADED_PLUGINS=["PIHOLE","ARPSCAN","NMAPDEV","MQTT","TELEGRAM"]
+      # Both sides of the router: the default (--localnet) only scans the interface of the default
+      # route, the WAN. This wins over the setting in the web UI.
+      - APP_CONF_OVERRIDE={"SCAN_SUBNETS":"['192.168.100.0/24 --interface=enp2s0','192.168.2.0/24 --interface=enp1s0f0']"}
     volumes:
       - ./netalertx/config:/data/config
       - ./netalertx/db:/data/db
