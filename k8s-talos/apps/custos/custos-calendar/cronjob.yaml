@@ -1,8 +1,7 @@
 # Keeps the Nextcloud calendar "Music Projects" in line with custos (custos-calendar, D169,
 # D234): every event from 12 months back that is not cancelled. It writes only its own
 # entries, over CalDAV as the Nextcloud user `custos`, which admin's calendar is shared with
-# (writable). Until 2026-12 it wrote the Google calendar "Music projects"; the Google key
-# stays in the secret for one release (rollback), then goes.
+# (writable).
 apiVersion: batch/v1
 kind: CronJob
 metadata:
