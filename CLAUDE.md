@@ -200,7 +200,7 @@ All NFS datasets are exported with:
 - **Mail**: Purelymail (one paid account), DNS in `dns/mail.tf`, one entry per mail domain: `enricoruggieri.com` (`info@`, the owner's mailbox; the only MX since 2026-12-22) and `mail.custos.enricoruggieri.com` (`noreply@`, custos's sign-in mails, Secret `custos-smtp`). DMARC is Purelymail's `p=reject`: anything else that sends as `@enricoruggieri.com` must be in the SPF or DKIM-signed first.
 - **Calendar and contacts**: Nextcloud, CalDAV/CardDAV at `https://nextcloud.enricoruggieri.com/remote.php/dav` (user `admin`), with the Calendar and Contacts web apps installed by the start hook in `k8s-talos/apps/cloud/nextcloud/helmrelease.yaml`. Webcal subscriptions refresh hourly.
 - **Nextcloud's own mail** (invitations, reminders, shares) goes out through Purelymail as `info@`; the `smtp-*` keys are in Secret `nextcloud-admin-credentials`, and the pod does not start without them.
-- **custos-calendar** writes the Nextcloud calendar "Music Projects" over CalDAV as the Nextcloud user `custos` (admin's calendar shared with it, writable; settings in the secret `custos-calendar`, custos D234). The Google key in that secret is kept only as the rollback until the next custos release.
+- **custos-calendar** writes the Nextcloud calendar "Music Projects" over CalDAV as the Nextcloud user `custos` (admin's calendar shared with it, writable; settings in the secret `custos-calendar`, custos D234).
 - Migration status: `logs/2026-12-08-google-to-purelymail-nextcloud-plan.md` in the notes repo.
 
 ### Secret Management

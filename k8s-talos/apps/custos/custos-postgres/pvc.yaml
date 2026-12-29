@@ -1,4 +1,5 @@
-# custos's data: on the retained class and never pruned by Flux.
+# custos's data: on the retained class and never pruned by Flux. Holds the uploaded score
+# files too (custos stops at 10 GB in total). A volume can grow, never shrink.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -10,5 +11,5 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 5Gi
+      storage: 20Gi
   storageClassName: proxmox-zfs-nvme-retain

@@ -1,7 +1,8 @@
 # custos backup and restore
 
 `custos-backup` dumps the custos database every night at 02:50 (Europe/Amsterdam) into a
-restic repository on TrueNAS (`backup-pool-2/custos`). Kubeconfig:
+restic repository on TrueNAS (`backup-pool-2/custos`). The uploaded score files are in the
+database, so the dump and the restore include them. Kubeconfig:
 `--kubeconfig ~/.kube/talos-config`.
 
 ## Back up now (and before a release that changes the schema)
