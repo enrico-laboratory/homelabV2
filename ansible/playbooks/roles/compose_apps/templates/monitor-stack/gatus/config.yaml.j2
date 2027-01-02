@@ -111,6 +111,16 @@ endpoints:
       - type: telegram
         send-on-resolved: true
 
+  # WiFi access point (Cudy AP3000, AP mode, static IP); ping, so it survives a change of admin port
+  - name: wifi ap
+    group: "network"
+    url: icmp://192.168.100.2
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: telegram
+        send-on-resolved: true
+
   - name: alertmanager
     group: "servers"
     url: http://alertmanager:9093/-/healthy
